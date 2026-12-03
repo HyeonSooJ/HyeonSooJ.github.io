@@ -141,7 +141,7 @@ select.on,input.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
     <select id="monthSel" aria-label="월 선택"><option value="">월 선택</option></select>
   </div>
   <div class="grp" id="wdGrp">
-    <span class="lbl">요일별</span>
+    <span class="lbl">요일별(여러 개)</span>
   </div>
   <div class="grp">
     <span class="lbl">기간</span>
@@ -450,8 +450,15 @@ allBtn.onclick=()=>{clearOn();allBtn.classList.add('on');monthSel.value='';showG
 [...new Set(dayInfo.map(x=>x.m))].forEach(m=>{const o=document.createElement('option');o.value=m;const [y,mm]=m.split('-');o.textContent=`${y}년 ${+mm}월`;monthSel.appendChild(o)});
 monthSel.onchange=()=>{if(!monthSel.value)return;clearOn();monthSel.classList.add('on');const [y,mm]=monthSel.value.split('-');
   showGrid(allIdx.filter(i=>dayInfo[i].m===monthSel.value),`${y}년 ${+mm}월`,monthSel.value)};
-[1,2,3,4,5,6,0].forEach(w=>{const b=document.createElement('button');b.type='button';b.className='chipbtn';b.textContent=WD[w];b.setAttribute('aria-label',WD[w]+'요일');
-  b.onclick=()=>{clearOn();b.classList.add('on');monthSel.value='';showGrid(allIdx.filter(i=>dayInfo[i].wd===w),`${WD[w]}요일`,WDE[w])};wdGrp.appendChild(b)});
+// 요일은 여러 개 고를 수 있음(누를 때마다 켜고 끄기)
+const WORD=[1,2,3,4,5,6,0],WSEL=new Set();
+WORD.forEach(w=>{const b=document.createElement('button');b.type='button';b.className='chipbtn';b.dataset.wd=w;b.textContent=WD[w];b.setAttribute('aria-label',WD[w]+'요일');
+  b.onclick=()=>{const wasWd=!allBtn.classList.contains('on')&&!monthSel.classList.contains('on')&&!dateIn.classList.contains('on');if(!wasWd)WSEL.clear();
+    if(WSEL.has(w))WSEL.delete(w);else WSEL.add(w);clearOn();monthSel.value='';
+    wdGrp.querySelectorAll('.chipbtn').forEach(x=>x.classList.toggle('on',WSEL.has(+x.dataset.wd)));
+    const ws=WORD.filter(x=>WSEL.has(x));
+    if(!ws.length){gridSec.hidden=true;cells=[];curIdx=[];return}
+    showGrid(allIdx.filter(i=>WSEL.has(dayInfo[i].wd)),ws.map(x=>WD[x]).join('·')+'요일',ws.map(x=>WDE[x]).join('-'))};wdGrp.appendChild(b)});
 [dateIn,dateIn2].forEach(e=>{e.min=dayInfo[0].d;e.max=dayInfo[LAST].d});
 dateIn.value=dayInfo[Math.max(0,LAST-6)].d;dateIn2.value=dayInfo[LAST].d;
 dateIn.onchange=()=>{if(dateIn2.value&&dateIn.value>dateIn2.value)dateIn2.value=dateIn.value};
