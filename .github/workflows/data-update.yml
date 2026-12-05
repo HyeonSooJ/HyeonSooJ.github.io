@@ -31,6 +31,7 @@ jobs:
         run: |
           python .github/scripts/update_data.py chart/data/soxl SOXLUSDT SOXL
           python .github/scripts/update_data.py chart/data/koru KORUUSDT KORU
+          python .github/scripts/update_index.py   # 코스피·나스닥 일봉 (조건식 사이트용)
 
       - name: Commit and push if changed
         id: commit

@@ -99,6 +99,7 @@ select.on,input.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
   <span class="sub" id="range"></span>
   <nav id="symNav" class="symnav" aria-label="종목"></nav>
   <a href="similar/" style="font-size:13px;font-weight:600;color:var(--fg)">비슷한 날 찾기 →</a>
+  <a href="cond/" style="font-size:13px;font-weight:600;color:var(--fg)">조건식 찾기 →</a>
 </header>
 
 <section class="tools" aria-label="차트 설정">
@@ -177,11 +178,13 @@ const SITES={
   soxl:{coin:'SOXLUSDT',stock:'SOXL',exch:'NYSE Arca',xlsx:'data/soxl/SOXL_3m.xlsx',xlsxUntil:'2026-11-12'},
   koru:{coin:'KORUUSDT',stock:'KORU',exch:'NYSE Arca'}
 };
-const SYM=(()=>{const h=location.hash.slice(1).toLowerCase();if(SITES[h])return h;try{const s=localStorage.getItem('chart_sym');if(SITES[s])return s}catch(e){}return 'soxl'})();
+// 주소 뒤 #soxl&days=날짜,날짜&t=제목 → 그 날짜들만 모아보기 (조건식 사이트에서 씀)
+const HP=location.hash.slice(1).split('&'),PRM=new URLSearchParams(HP.slice(1).join('&'));
+const SYM=(()=>{const h=HP[0].toLowerCase();if(SITES[h])return h;try{const s=localStorage.getItem('chart_sym');if(SITES[s])return s}catch(e){}return 'soxl'})();
 try{localStorage.setItem('chart_sym',SYM)}catch(e){}
-if(location.hash.slice(1)!==SYM)history.replaceState(null,'','#'+SYM);
+if(HP[0]!==SYM)history.replaceState(null,'','#'+[SYM,...HP.slice(1)].join('&'));
 const SITE=Object.assign({key:'chart',path:'chart',base:'data/'+SYM+'/'},SITES[SYM]);
-addEventListener('hashchange',()=>{const h=location.hash.slice(1).toLowerCase();if(SITES[h]&&h!==SYM)location.reload()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).split('&')[0].toLowerCase();if(SITES[h]&&(h!==SYM||location.hash.includes('days=')))location.reload()});
 const parseJs=t=>JSON.parse(t.slice(t.indexOf('=',t.indexOf('const '))+1).trim().replace(/;$/,''));
 let DAYS,STOCK;
 document.getElementById('h1').textContent=SITE.coin;document.getElementById('range').textContent='데이터 불러오는 중…';
@@ -565,6 +568,8 @@ document.querySelectorAll('.sCoin').forEach(e=>e.textContent=SITE.coin);document
 document.getElementById('listTxt').textContent=`${dayInfo[0].d} ${clock(dayInfo[0].st3*3)} KST`;
 if(SITE.xlsx)document.getElementById('xlsxLink').innerHTML=` · <a href="${SITE.xlsx}">엑셀 다운로드(3분봉, ${SITE.xlsxUntil}까지)</a>`;
 applySettings();
+if(PRM.get('days')){const set=new Set(PRM.get('days').split(',')),idx=allIdx.filter(i=>set.has(dayInfo[i].d));
+  if(idx.length){select(idx[idx.length-1]);showGrid(idx,PRM.get('t')||'조건 결과','cond',window!==top)}}
 document.fonts&&document.fonts.ready.then(redraw);
 }
 </script>
