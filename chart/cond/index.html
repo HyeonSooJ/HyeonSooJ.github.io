@@ -38,11 +38,11 @@ textarea{width:100%;font:inherit;font-size:15px;color:var(--fg);background:var(-
 .blk{appearance:none;-webkit-appearance:none;font:inherit;font-size:14px;font-weight:600;color:#fff;border:0;border-radius:6px 14px 14px 6px;
   padding:6px 12px;line-height:1.2;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 input.blk{width:5.5em;text-align:center;cursor:text}
-input.blk.t{width:6.2em}
+input.blk.t{width:9em}
 input.blk.d{width:9.5em}
 .blk option{color:#111;background:#fff}
 .k-sym{background:var(--b-sym)} .k-idx{background:var(--b-idx)} .k-day{background:var(--b-day)} .k-val{background:var(--b-val)}
-.k-win{background:var(--b-win)} .k-wd{background:var(--b-wd)} .k-per{background:var(--b-per)} .k-sum{background:var(--b-sum)}
+.k-win{background:var(--b-win)} .k-out{background:#5c6270} .k-out2{background:#8a6a2c} .k-wd{background:var(--b-wd)} .k-per{background:var(--b-per)} .k-sum{background:var(--b-sum)}
 .wdb{opacity:.35} .wdb.on{opacity:1}
 .x{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px;margin-left:auto}
 .lbl{font-size:12px;color:var(--muted)}
@@ -56,6 +56,8 @@ td:first-child,th:first-child{text-align:left}
 iframe{width:100%;height:1500px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 #status{font-size:13px;color:var(--muted)}
 #status.err{color:var(--down)}
+.statbox{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.stat{font-size:13px;line-height:1.7;border-left:3px solid var(--b-sum);padding:4px 10px;background:var(--chip);border-radius:0 6px 6px 0}
 .note{font-size:11px;color:var(--muted);line-height:1.6}
 </style>
 </head>
@@ -83,12 +85,14 @@ iframe{width:100%;height:1500px;border:1px solid var(--line);border-radius:8px;b
     <button class="btn2" data-add="win" type="button">시간 구간</button>
     <button class="btn2" data-add="wd" type="button">요일</button>
     <button class="btn2" data-add="per" type="button">기간</button>
+    <button class="btn2" data-add="out" type="button">결과(표·차트·통계)</button>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn" id="run" type="button">조건에 맞는 날 찾기</button><span id="status" role="status"></span></div>
 </section>
 
 <section class="panel" id="resSec" hidden>
   <div class="row" style="justify-content:space-between"><b id="resTitle"></b><span class="row"><button class="btn2" id="csv" type="button">⬇ 표 저장(CSV)</button><a class="btn2" id="openChart" target="_blank" rel="noopener" style="text-decoration:none">차트 새 창 ↗</a></span></div>
+  <div id="stats" class="statbox" hidden></div>
   <div class="tw" style="margin-top:8px"><table id="tbl"></table></div>
 </section>
 <section id="chartSec" hidden>
@@ -125,7 +129,8 @@ async function loadEtf(sym){const o=parseJs(await get('../data/'+sym+'/stock.js'
 function mkSeries(rows,calendar){const by=new Map(),dates=rows.map(r=>r[0]);rows.forEach((r,i)=>by.set(r[0],{o:r[1],c:r[2],pc:i?r[2]/rows[i-1][2]-1:null}));return {dates,by,calendar}}
 // 기준 날짜 D에서 k번째 이전 거래일(k=0: D 그 날, 없으면 null)
 function nth(S,D,k){if(S.calendar)return S.by.has(addDays(D,-k))?addDays(D,-k):null;
-  if(k===0)return S.by.has(D)?D:null;let lo=0,hi=S.dates.length-1,p=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S.dates[m]<D){p=m;lo=m+1}else hi=m-1}
+  if(k===0)return S.by.has(D)?D:null;
+  if(k<0){let lo=0,hi=S.dates.length-1,q=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S.dates[m]>D){q=m;hi=m-1}else lo=m+1}return q>=0&&q+(-k-1)<S.dates.length?S.dates[q+(-k-1)]:null}let lo=0,hi=S.dates.length-1,p=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S.dates[m]<D){p=m;lo=m+1}else hi=m-1}
   return p-(k-1)>=0?S.dates[p-(k-1)]:null}
 const M1={};   // sym → {날짜: [1440 분 [o,c]]}
 async function loadM1(sym,months){M1[sym]=M1[sym]||{};await Promise.all(months.map(async m=>{try{const o=JSON.parse(await get('../data/'+sym+'/m1/'+m+'.json'));
@@ -167,7 +172,19 @@ function parse(text){
   if(from||to)B.push({k:'per',from:from||'',to:to||''});
   // 나머지를 조건 단위로 나누기
   let lastSeries=null;
-  for(let c of t.split(/그리고|,|\n|;|이고|이면서|이면|하고|일 때|일때|인 날|인날|면서/)){c=c.trim();if(!c)continue;
+  for(let c of t.split(/그리고|,|\n|;|이고|이면서|이면|하고|일 때|일때|인 날|인날|면서|→|=>/)){c=c.trim();if(!c)continue;
+    // 출력 블록: 표 / 차트 / 통계 (이 말이 들어간 부분은 조건이 아니라 '무엇을 보여줄지')
+    if(/표로|표만|표 |^표|차트|그래프|통계|확률|비율|평균|보여/.test(c+' ')){
+      const shows=[];if(/표로|표만|표 |^표/.test(c+' '))shows.push('table');if(/차트|그래프/.test(c))shows.push('chart');if(/통계|확률|비율|평균/.test(c))shows.push('stats');if(!shows.length)shows.push('table');
+      const DW2='(전날|어제|당일|오늘|익일|내일|다음날)?\\s*(오전|오후)?\\s*';
+      const tw=c.match(new RegExp(DW2+'(\\d{1,2})\\s*[:시]\\s*(\\d{1,2})?\\s*분?\\s*(?:부터)?\\s*[~\\-]\\s*'+DW2+'(\\d{1,2})\\s*[:시]\\s*(\\d{1,2})?\\s*분?'));
+      let tg={tt:'none'};
+      if(tw){const d1=DAYW[tw[1]]??0,a=toMin(tw[3],tw[4],tw[2]),b=toMin(tw[7],tw[8],tw[6]);let d2=tw[5]!==undefined?DAYW[tw[5]]:d1;if(tw[5]===undefined&&b<=a)d2=d1+1;
+        tg={tt:'win',d1,t1:pad2(Math.floor(a/60))+':'+pad2(a%60),d2,t2:pad2(Math.floor(b/60))+':'+pad2(b%60)}}
+      else{const se=/나스닥|nasdaq/i.test(c)?'nasdaq':/코스피|kospi/i.test(c)?'kospi':/etf|주식|정규장/i.test(c)?'etf':/코인|일봉/.test(c)?'coin':null;
+        if(se)tg={tt:'day',s:se,ref:/다음날|익일|내일|다음 날/.test(c)?-1:/전날|어제|전일/.test(c)?1:0,m:/시가\s*대비|몸통/.test(c)?'oc':'pc'}}
+      for(const sh of shows)B.push(Object.assign({k:'out',show:sh},sh==='table'?{tt:'none'}:tg.tt==='none'&&sh==='stats'?{tt:'win',d1:0,t1:'09:00',d2:0,t2:'09:30'}:tg));
+      continue}
     // 시간 구간
     const DW='(전날|어제|당일|오늘|익일|내일|다음날)?\\s*(오전|오후)?\\s*';
     const tw=c.match(new RegExp(DW+'(\\d{1,2})\\s*[:시]\\s*(\\d{1,2})?\\s*분?\\s*(?:부터)?\\s*[~\\-]\\s*'+DW+'(\\d{1,2})\\s*[:시]\\s*(\\d{1,2})?\\s*분?'));
@@ -194,7 +211,7 @@ function parse(text){
 /* ---------- 블록 그리기 (블록 = 바꿀 수 있는 선택칸) ---------- */
 let SYM='koru',BL=[];
 const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('');
-const REF={0:'당일',1:'전날',2:'2일 전',3:'3일 전',4:'4일 전',5:'5일 전'},DSEL={'-1':'전날','0':'당일','1':'익일'};
+const REF={'-1':'다음날',0:'당일',1:'전날',2:'2일 전',3:'3일 전',4:'4일 전',5:'5일 전'},DSEL={'-1':'전날','0':'당일','1':'익일'};
 const NSEL={1:'하루',2:'2일 연속',3:'3일 연속',4:'4일 연속',5:'5일 연속'},MSEL={pc:'전일 대비',oc:'시가 대비',up:'양봉',down:'음봉'},WM={chg:'등락',up:'상승(양봉)',down:'하락(음봉)'};
 function render(){
   const box=$('blocks');let h=`<div class="cond"><select class="blk k-sym" data-f="sym">${opt({koru:'KORU 코인',soxl:'SOXL 코인',none:'코인 없이(지수 날짜만)'},SYM)}</select><span class="lbl">차트·코인 조건에 쓸 종목</span></div>`;
@@ -205,21 +222,28 @@ function render(){
     else if(b.k==='win'){h+=`<select class="blk k-win" data-f="d1">${opt(DSEL,b.d1)}</select><input class="blk k-win t" type="time" data-f="t1" value="${b.t1}"><span>~</span><select class="blk k-win" data-f="d2">${opt(DSEL,b.d2)}</select><input class="blk k-win t" type="time" data-f="t2" value="${b.t2}"><span class="lbl">코인</span><select class="blk k-val" data-f="m">${opt(WM,b.m)}</select>`;
       if(b.m==='chg')h+=`<input class="blk k-val" data-f="val" inputmode="decimal" value="${b.val}"><span class="lbl">%</span><select class="blk k-val" data-f="op">${opt(OPS,b.op)}</select>`}
     else if(b.k==='wd'){h+=WORD.map(w=>`<button type="button" class="blk k-wd wdb${b.set.includes(w)?' on':''}" data-w="${w}">${WD[w]}</button>`).join('')}
+    else if(b.k==='out'){h+=`<span class="lbl">결과:</span><select class="blk k-out" data-f="show">${opt({table:'표',chart:'차트',stats:'통계'},b.show)}</select>`;
+      if(b.show!=='table'){h+=`<select class="blk k-out2" data-f="tt">${opt(b.show==='chart'?{none:'분봉 차트 설정 그대로',win:'시간 구간'}:{win:'시간 구간 등락',day:'지수·일봉 등락'},b.tt)}</select>`;
+        if(b.tt==='win')h+=`<select class="blk k-win" data-f="d1">${opt(DSEL,b.d1)}</select><input class="blk k-win t" type="time" data-f="t1" value="${b.t1}"><span>~</span><select class="blk k-win" data-f="d2">${opt(DSEL,b.d2)}</select><input class="blk k-win t" type="time" data-f="t2" value="${b.t2}">`;
+        if(b.tt==='day')h+=`<select class="blk k-idx" data-f="s">${opt(SERIES,b.s)}</select><select class="blk k-day" data-f="ref">${opt(REF,b.ref)}</select><select class="blk k-val" data-f="m">${opt({pc:'전일 대비',oc:'시가 대비'},b.m)}</select>`}}
     else if(b.k==='per'){h+=`<input class="blk k-per d" type="date" data-f="from" value="${b.from}"><span class="lbl">부터</span><input class="blk k-per d" type="date" data-f="to" value="${b.to}"><span class="lbl">까지</span>`}
     h+=`<button class="x" type="button" data-del="${i}" aria-label="이 조건 지우기">✕</button></div>`});
   box.innerHTML=h;save()}
 $('blocks').addEventListener('change',e=>{const el=e.target,f=el.dataset.f;if(!f)return;if(f==='sym'){SYM=el.value;save();return}
-  const b=BL[+el.closest('.cond').dataset.i];let v=el.value;if(['ref','n','d1','d2'].includes(f))v=+v;if(f==='val')v=parseFloat(v)||0;b[f]=v;render()});
+  const b=BL[+el.closest('.cond').dataset.i];let v=el.value;if(['ref','n','d1','d2'].includes(f))v=+v;if(f==='val')v=parseFloat(v)||0;b[f]=v;
+  if(b.k==='out'){if(f==='show'){b.tt=v==='table'?'none':v==='chart'?(b.tt==='win'?'win':'none'):(b.tt==='day'?'day':'win')}
+    if(b.tt==='win'&&!b.t1)Object.assign(b,{d1:0,t1:'09:00',d2:0,t2:'09:30'});if(b.tt==='day'&&!b.s)Object.assign(b,{s:'kospi',ref:-1,m:'pc'})}
+  render()});
 $('blocks').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){BL.splice(+d,1);render();return}
   const w=e.target.dataset.w;if(w!==undefined){const b=BL[+e.target.closest('.cond').dataset.i],x=+w;b.set=b.set.includes(x)?b.set.filter(y=>y!==x):b.set.concat(x);render()}});
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.add;
-  BL.push(k==='day'?{k,s:'nasdaq',ref:1,n:1,m:'pc',op:'>=',val:1}:k==='sum'?{k,s:'kospi',ref:0,n:2,op:'<=',val:-5}:k==='win'?{k,d1:0,t1:'09:00',d2:0,t2:'09:30',m:'chg',op:'>=',val:0.5}:k==='wd'?{k,set:[1,2,3,4,5]}:{k,from:'',to:''});render()});
+  BL.push(k==='day'?{k,s:'nasdaq',ref:1,n:1,m:'pc',op:'>=',val:1}:k==='sum'?{k,s:'kospi',ref:0,n:2,op:'<=',val:-5}:k==='win'?{k,d1:0,t1:'09:00',d2:0,t2:'09:30',m:'chg',op:'>=',val:0.5}:k==='wd'?{k,set:[1,2,3,4,5]}:k==='out'?{k,show:'stats',tt:'win',d1:0,t1:'09:00',d2:0,t2:'09:30'}:{k,from:'',to:''});render()});
 function save(){try{localStorage.setItem('cond_state',JSON.stringify({q:$('q').value,SYM,BL}))}catch(e){}}
 $('parse').onclick=()=>{const r=parse($('q').value);
   // 종목을 안 썼고 코인이 필요 없는 조건뿐이면 → 지수 날짜 기준(코스피 1997년~ 등 전체 기간)
   SYM=r.sym||(r.B.some(b=>b.k==='win'||((b.k==='day'||b.k==='sum')&&(b.s==='coin'||b.s==='etf')))?(SYM==='none'?'koru':SYM):'none');BL=r.B;render();
   $('unk').textContent=r.unk.length?'알아듣지 못한 부분: '+r.unk.join(' / ')+' — 아래 "+ 추가"로 직접 넣어 주세요':'';status(BL.length?'블록을 확인하고 "조건에 맞는 날 찾기"를 누르세요':'',!BL.length)};
-const EXS=['나스닥 종합 +3% 이상일 때 월-금 koru','코스피 2일 연속 음봉, 합 -9% 이하','전날 나스닥 상승, 당일 08:48~08:52 상승 soxl 평일','코스피 전날 +4% 이상, 당일 +4% 이상','soxl 23:30~00:00 -2% 이하 9월부터','koru 09:00~09:30 +1% 이상, 전날 나스닥 -1% 이하'];
+const EXS=['나스닥 종합 +3% 이상일 때 월-금 koru','전날 나스닥 상승, 당일 08:48~08:52 상승 soxl 평일 → 08:52~08:59 상승 확률 통계, 표','코스피 -3% 이하 → 다음날 코스피 통계, 표','나스닥 -2% 이하 koru → 09:00~15:30 차트, 09:00~15:30 통계','코스피 2일 연속 음봉, 합 -9% 이하','전날 나스닥 상승, 당일 08:48~08:52 상승 soxl 평일','코스피 전날 +4% 이상, 당일 +4% 이상','soxl 23:30~00:00 -2% 이하 9월부터','koru 09:00~09:30 +1% 이상, 전날 나스닥 -1% 이하'];
 EXS.forEach(x=>{const b=document.createElement('button');b.className='ex';b.type='button';b.textContent=x;b.onclick=()=>{$('q').value=x;$('parse').click()};$('exs').appendChild(b)});
 
 /* ---------- 계산 ---------- */
@@ -229,18 +253,19 @@ async function run(){
   if(!BL.length){status('조건 블록이 없습니다',true);return}
   status('데이터 받는 중…');$('run').disabled=true;
   try{
-    const S={};const need=new Set(BL.filter(b=>b.k==='day'||b.k==='sum').map(b=>b.s));
+    const S={};const need=new Set(BL.filter(b=>b.k==='day'||b.k==='sum'||(b.k==='out'&&b.tt==='day')).map(b=>b.s));
     const coinSym=SYM==='none'?null:SYM;
-    if(BL.some(b=>b.k==='win')&&!coinSym)throw new Error('시간 구간 조건은 코인 종목(KORU/SOXL)을 골라야 합니다');
+    if(BL.some(b=>b.k==='win'||(b.k==='out'&&b.tt==='win'&&b.show==='stats'))&&!coinSym)throw new Error('시간 구간 조건은 코인 종목(KORU/SOXL)을 골라야 합니다');
     for(const s of need){if(s==='nasdaq'||s==='kospi')S[s]=await loadIdx(s);else{if(!coinSym)throw new Error(SERIES[s]+'은 코인 종목(KORU/SOXL)을 골라야 합니다');S[s]=s==='coin'?await loadCoin(coinSym):await loadEtf(coinSym)}}
     // 기준 날짜: 코인 종목이면 그 코인 날짜, 아니면 첫 지수의 거래일
-    let base;if(coinSym){S.coin=S.coin||await loadCoin(coinSym);base=S.coin.dates}else{const f=BL.find(b=>b.k==='day'||b.k==='sum');if(!f)throw new Error('지수 조건이 하나는 있어야 합니다');base=S[f.s].dates}
-    if(BL.some(b=>b.k==='win')){const ms=new Set();base.forEach(d=>{ms.add(d.slice(0,7));ms.add(addDays(d,-1).slice(0,7));ms.add(addDays(d,1).slice(0,7))});status('1분봉 받는 중… (처음 한 번만 조금 걸립니다)');await loadM1(coinSym,[...ms])}
+    let base;if(coinSym){S.coin=S.coin||await loadCoin(coinSym);base=S.coin.dates}else{const f=BL.find(b=>b.k==='day'||b.k==='sum')||BL.find(b=>b.k==='out'&&b.tt==='day');if(!f)throw new Error('지수 조건이 하나는 있어야 합니다');base=S[f.s].dates}
+    if(BL.some(b=>b.k==='win'||(b.k==='out'&&b.tt==='win'&&b.show==='stats'))){const ms=new Set();base.forEach(d=>{ms.add(d.slice(0,7));ms.add(addDays(d,-1).slice(0,7));ms.add(addDays(d,1).slice(0,7))});status('1분봉 받는 중… (처음 한 번만 조금 걸립니다)');await loadM1(coinSym,[...ms])}
     const cols=[],rows=[];
     BL.forEach(b=>{if(b.k==='day')for(let j=0;j<b.n;j++)cols.push({b,j,t:`${SERIES[b.s]} ${REF[b.ref+j]||(b.ref+j)+'일 전'} ${MSEL[b.m]}`});
       else if(b.k==='sum')cols.push({b,t:`${SERIES[b.s]} ${b.n}일 합`});else if(b.k==='win')cols.push({b,t:`${DSEL[b.d1]} ${b.t1}~${DSEL[b.d2]} ${b.t2}`})});
     for(const D of base){let ok=true;const vals=[];
       for(const b of BL){
+        if(b.k==='out')continue;
         if(b.k==='wd'){if(!b.set.includes(wdOf(D))){ok=false;break}continue}
         if(b.k==='per'){if((b.from&&D<b.from)||(b.to&&D>b.to)){ok=false;break}continue}
         if(b.k==='day'){for(let j=0;j<b.n;j++){const d=nth(S[b.s],D,b.ref+j),x=d&&S[b.s].by.get(d);if(!x){ok=false;break}
@@ -255,6 +280,14 @@ async function run(){
           if(!a){ok=false;break}const r=(z[1]/a[0]-1)*100;
           const good=b.m==='up'?r>0:b.m==='down'?r<0:chk(r,b.op,b.val);if(!good){ok=false;break}vals.push({v:r});continue}}
       if(ok)rows.push({D,vals})}
+    // 통계 블록: 조건에 맞는 날마다 목표 값(시간 구간 등락 또는 지수 등락)을 구해 요약
+    const ST=BL.filter(b=>b.k==='out'&&b.show==='stats');
+    for(const b of ST){const t=b.tt==='win'?`${DSEL[b.d1]} ${b.t1}~${DSEL[b.d2]} ${b.t2}`:`${SERIES[b.s]} ${REF[b.ref]||b.ref+'일 전'} ${b.m==='oc'?'시가 대비':'전일 대비'}`;
+      cols.push({b,t:'▶ '+t,stat:true});
+      for(const r of rows){let v=null,d=null;
+        if(b.tt==='win'){const o1=toMin(...b.t1.split(':'))-540+b.d1*1440,o2=toMin(...b.t2.split(':'))-540+b.d2*1440;let a=null,z=null;for(let m=o1;m<o2;m++){const x=bar1(coinSym,r.D,m);if(x){if(!a)a=x;z=x}}if(a)v=(z[1]/a[0]-1)*100}
+        else{d=nth(S[b.s],r.D,b.ref);const x=d&&S[b.s].by.get(d);if(x)v=b.m==='oc'?(x.c/x.o-1)*100:(x.pc==null?null:x.pc*100)}
+        r.vals.push({v,d})}}
     show(rows,cols,base,coinSym);
   }catch(e){status(e.message,true)}finally{$('run').disabled=false}}
 $('run').onclick=run;
@@ -266,10 +299,19 @@ function show(rows,cols,base,coinSym){
   for(const r of rows.slice().reverse())h+=`<tr><td>${r.D} (${WD[wdOf(r.D)]})</td>`+r.vals.map(v=>`<td class="${v.v>0?'pos':v.v<0?'neg':''}">${pct(v.v)}${v.d&&v.d!==r.D?` <span class="sub">${v.d.slice(5)}</span>`:''}</td>`).join('')+'</tr>';
   $('tbl').innerHTML=h;
   status(rows.length?'찾았습니다':'조건에 맞는 날이 없습니다',!rows.length);
-  const days=rows.map(r=>r.D).filter(d=>coinSym);
-  if(coinSym&&days.length){const url=`../#${coinSym}&days=${days.join(',')}&t=${encodeURIComponent('조건 결과 '+days.length+'일')}`;$('chartSec').hidden=false;$('frame').src=url;$('openChart').href=url;$('openChart').hidden=false}
+  const OUT=BL.filter(b=>b.k==='out'),wantT=!OUT.length||OUT.some(b=>b.show==='table'),CH=OUT.find(b=>b.show==='chart'),wantC=!OUT.length||!!CH;
+  $('tbl').parentElement.hidden=!wantT;$('csv').hidden=!wantT;
+  // 통계 요약
+  let sh='';cols.forEach((c,ci)=>{if(!c.stat)return;const v=rows.map(r=>r.vals[ci].v).filter(x=>x!=null);if(!v.length){sh+=`<div><b>${c.t.slice(2)}</b>: 값 없음</div>`;return}
+    const up=v.filter(x=>x>0).length,dn=v.filter(x=>x<0).length,srt=[...v].sort((a,b)=>a-b),avg=v.reduce((a,b)=>a+b,0)/v.length,med=srt[Math.floor(srt.length/2)];
+    sh+=`<div class="stat"><b>${c.t.slice(2)}</b> · ${v.length}일<br>상승 <b class="pos">${up}일 (${(up/v.length*100).toFixed(0)}%)</b> · 하락 <b class="neg">${dn}일 (${(dn/v.length*100).toFixed(0)}%)</b> · 평균 <b class="${avg>=0?'pos':'neg'}">${pct(avg)}</b> · 중앙값 ${pct(med)} · 최고 ${pct(srt[srt.length-1])} · 최저 ${pct(srt[0])}</div>`});
+  $('stats').innerHTML=sh;$('stats').hidden=!sh;
+  const days=rows.map(r=>r.D);
+  if(wantC&&coinSym&&days.length){let url=`../#${coinSym}&days=${days.join(',')}&t=${encodeURIComponent('조건 결과 '+days.length+'일')}`;
+    if(CH&&CH.tt==='win'){const a=toMin(...CH.t1.split(':'))-540+CH.d1*1440,b=toMin(...CH.t2.split(':'))-540+CH.d2*1440;if(b>a)url+=`&ws=${a}&we=${b}`}
+    $('chartSec').hidden=false;$('frame').src=url;$('openChart').href=url;$('openChart').hidden=false}
   else{$('chartSec').hidden=true;$('openChart').hidden=true}}
-$('csv').onclick=()=>{if(!LAST)return;const lines=[['날짜','요일',...LAST.cols.map(c=>c.t)].join(',')].concat(LAST.rows.map(r=>[r.D,WD[wdOf(r.D)],...r.vals.map(v=>v.v.toFixed(4))].join(',')));
+$('csv').onclick=()=>{if(!LAST)return;const lines=[['날짜','요일',...LAST.cols.map(c=>c.t)].join(',')].concat(LAST.rows.map(r=>[r.D,WD[wdOf(r.D)],...r.vals.map(v=>v.v==null?'':v.v.toFixed(4))].join(',')));
   const u=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='condition_result.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 
 /* ---------- 처음 화면 ---------- */
