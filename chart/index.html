@@ -130,7 +130,7 @@ select.on,input.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
       <button id="saveBig" type="button" class="save">⬇ 사진 저장</button>
     </div>
   </div>
-  <div class="zhint">마우스 휠·두 손가락으로 확대(설정한 시간대 안에서만) · 끌어서 옆으로 이동 · 꾹 누른 채 옆으로 = 봉마다 값 · 두 번 누르면 원래대로</div>
+  <div class="zhint">마우스 휠·두 손가락으로 확대(설정한 시간대 안에서만) · 끌어서 옆으로 이동 · 꾹 누른 채 옆으로 = 봉마다 값 · 두 번 누르면 원래대로 · 표시한 봉의 꼬리표(가격·시각)는 끌어서 옮기기, 두 번 누르면 제자리</div>
   <div class="bigwrap"><canvas id="big"></canvas><div class="ch" id="chV" hidden style="width:1px"></div><div class="ch" id="chH" hidden style="height:1px"></div><div id="chP" hidden></div><div id="tip" hidden></div></div>
 </section>
 
@@ -261,7 +261,7 @@ function drawChart(g,W,H,x,A=WS,B=WE){const v=view(x),sk=SHOW?stockFor(x):null,s
   const MKL=[];{const mk=MARKS[x.d];if(mk&&mk.length&&v&&v.n){g.font='600 11px '+css('--mono');const ends=[];
     for(const m of [...mk].sort((p1,p2)=>p1-p2)){if(m<A||m>=B)continue;let a2=0,z2=v.n-1,k=-1;while(a2<=z2){const md=(a2+z2)>>1;if(v.off[md]<=m){k=md;a2=md+1}else z2=md-1}
       if(k<0||m>=v.off[k]+IV)continue;const xx=L+(v.off[k]-A+IV/2)/span*pw,s=p(v.b[k*5+3])+' · '+clockL(v.off[k]),w=g.measureText(s).width+12,bx=Math.max(L,Math.min(L+pw-w,xx-w/2));
-      let r=ends.findIndex(e=>bx>e+4);if(r<0){r=ends.length;ends.push(0)}ends[r]=bx+w;MKL.push({k,s,w,bx,r})}}}
+      let r=ends.findIndex(e=>bx>e+4);if(r<0){r=ends.length;ends.push(0)}ends[r]=bx+w;MKL.push({k,s,w,bx,r,m})}}}
   if(MKL.length)BM+=4+(Math.max(...MKL.map(m=>m.r))+1)*20;   // 꼬리표 줄 수만큼 차트 아래 공간
   const ph=H-T-BM;
   const fg=css('--fg'),mu=css('--muted'),ln=css('--line'),up=css('--up'),dn=css('--down');
@@ -287,15 +287,19 @@ function drawChart(g,W,H,x,A=WS,B=WE){const v=view(x),sk=SHOW?stockFor(x):null,s
     g.fillRect(Math.round(xx-wk/2),Y(h),wk,Math.max(1,Y(l)-Y(h)));const w=Math.max(1,bw*.7),y1=Y(Math.max(o,c)),y2=Y(Math.min(o,c));g.fillRect(xx-w/2,y1,w,Math.max(1,y2-y1))}
   g.restore();
   // 표시한 봉: 종가에 점 + 거기서 아래로 점선을 내려 차트 밑(시각 눈금 아래) 띠에 '가격 · 시간'. 차트를 가리지 않고, 꼬리표끼리 겹치면 다음 줄로
-  const MP=M=>[Math.round(X(v.off[M.k]))+.5,Y(b[M.k*5+3]),T+ph+24+M.r*20];
-  for(const M of MKL){const [xx,yc,ly]=MP(M);g.strokeStyle=fg;g.globalAlpha=.45;g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(xx,yc);g.lineTo(xx,ly);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-  for(const M of MKL){const [xx,yc,ly]=MP(M);
+  // 꼬리표는 손가락/마우스로 끌어서 옮길 수 있음(옮긴 자리는 이 브라우저에 기억, 두 번 누르면 원래 자리)
+  const MP=M=>{const xx=Math.round(X(v.off[M.k]))+.5,yc=Y(b[M.k*5+3]),o=(MPOS[x.d]||{})[M.m]||{dx:0,dy:0};
+    const bx=Math.max(0,Math.min(W-M.w,M.bx+o.dx)),ly=Math.max(0,Math.min(H-18,T+ph+24+M.r*20+o.dy));
+    const ax=Math.max(bx+4,Math.min(bx+M.w-4,xx)),ay=ly>yc?ly:ly+18;return [xx,yc,ly,bx,ax,ay]};
+  const LBL=[];
+  for(const M of MKL){const [xx,yc,ly,bx,ax,ay]=MP(M);g.strokeStyle=fg;g.globalAlpha=.45;g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(xx,yc);g.lineTo(ax,ay);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  for(const M of MKL){const [xx,yc,ly,bx]=MP(M);
     g.beginPath();g.arc(xx,yc,3.5,0,7);g.fillStyle=fg;g.fill();
-    g.font='600 11px '+css('--mono');g.fillStyle=css('--panel');g.strokeStyle=fg;g.beginPath();g.roundRect?g.roundRect(M.bx,ly,M.w,18,4):g.rect(M.bx,ly,M.w,18);g.fill();g.stroke();
-    g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(M.s,M.bx+6,ly+9.5)}
+    g.font='600 11px '+css('--mono');g.fillStyle=css('--panel');g.strokeStyle=fg;g.beginPath();g.roundRect?g.roundRect(bx,ly,M.w,18,4):g.rect(bx,ly,M.w,18);g.fill();g.stroke();
+    g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(M.s,bx+6,ly+9.5);LBL.push({d:x.d,m:M.m,x:bx,y:ly,w:M.w,h:18})}
   g.textBaseline='middle';g.font='600 11px '+css('--mono');
   [[hiI,vh,-1,'고 '],[loI,vl,1,'저 ']].forEach(([i,q,dir,t])=>{const xx=X(v.off[i]),y=Y(q)+dir*10;g.fillStyle=fg;const right=xx>L+pw-110;g.textAlign=right?'right':'left';g.fillText(t+p(q)+' '+clockL(v.off[i]),xx+(right?-4:4),y)});
-  return {L,pw,span,v,T,ph,hi,lo,A,B}}
+  return {L,pw,span,v,T,ph,hi,lo,A,B,LBL}}
 function stockTxt(x,html){const sk=stockFor(x);if(!sk)return FULL()?'주식: 미국장 휴장(주말·공휴일)':'주식: 이 구간에 미국 정규장 없음';const s=sgn((sk[1]/sk[0]-1)*100);
   return html?`주식 시가 <b style="color:var(--so)">${p(sk[0])}</b> → 종가 <b style="color:var(--sc)">${p(sk[1])}</b> (${s})`:`주식 시가 ${p(sk[0])} → 종가 ${p(sk[1])} (${s})`}
 const winTxt=()=>FULL()?'09:00 ~ 익일 09:00':`${clockL(WS)} ~ ${clockL(WE)}`;
@@ -353,13 +357,33 @@ addEventListener('resize',hideTip);
 /* ---------- 봉 표시(체크하면 누른 봉에 시각·가격이 계속 붙어 있음, 다시 누르면 지움, 브라우저에 기억) ---------- */
 let MARK=false,MARKS={},clickXY=null;try{MARKS=JSON.parse(localStorage.getItem('chart_marks_'+SYM)||'{}')||{}}catch(e){MARKS={}}
 const saveMarks=()=>{try{localStorage.setItem('chart_marks_'+SYM,JSON.stringify(MARKS))}catch(e){}};
+// 꼬리표 옮긴 자리 {날짜:{표시분:{dx,dy}}}
+let MPOS={};try{MPOS=JSON.parse(localStorage.getItem('chart_markpos_'+SYM)||'{}')||{}}catch(e){MPOS={}}
+window.chartGeo=()=>geo;   // (확인용)
+const saveMpos=()=>{try{localStorage.setItem('chart_markpos_'+SYM,JSON.stringify(MPOS))}catch(e){}};
+{ // 꼬리표 끌기: 차트의 다른 동작(밀기·확대·십자선)보다 먼저 가로챔
+  const wrap=big.parentElement;let LD=null,lastTap=0,lblT=0;
+  const hit=(cx,cy)=>{if(!geo||!geo.LBL)return null;const r=big.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
+    for(let i=geo.LBL.length-1;i>=0;i--){const l=geo.LBL[i];if(x>=l.x-4&&x<=l.x+l.w+4&&y>=l.y-6&&y<=l.y+l.h+6)return l}return null};
+  wrap.addEventListener('pointerdown',ev=>{const l=hit(ev.clientX,ev.clientY);if(!l)return;ev.stopPropagation();ev.preventDefault();lblT=Date.now();
+    const now=Date.now(),o=(MPOS[l.d]||{})[l.m]||{dx:0,dy:0};
+    if(now-lastTap<350){if(MPOS[l.d]){delete MPOS[l.d][l.m];if(!Object.keys(MPOS[l.d]).length)delete MPOS[l.d]}saveMpos();drawBig();lastTap=0;LD={id:ev.pointerId,fix:true};return}   // 두 번 누르면 원래 자리 (이 손가락은 끝날 때까지 차트로 안 넘김)
+    lastTap=now;LD={id:ev.pointerId,x:ev.clientX,y:ev.clientY,l,dx:o.dx,dy:o.dy};try{wrap.setPointerCapture(ev.pointerId)}catch(e){}},true);
+  wrap.addEventListener('pointermove',ev=>{if(!LD||ev.pointerId!==LD.id){if(ev.pointerType==='mouse'&&hit(ev.clientX,ev.clientY)){big.style.cursor='grab'}else if(ev.pointerType==='mouse')big.style.cursor='';return}
+    ev.stopPropagation();ev.preventDefault();if(LD.fix)return;const d=LD.l.d;MPOS[d]=MPOS[d]||{};MPOS[d][LD.l.m]={dx:LD.dx+ev.clientX-LD.x,dy:LD.dy+ev.clientY-LD.y};drawBig()},true);
+  const end=ev=>{if(!LD||ev.pointerId!==LD.id)return;ev.stopPropagation();if(!LD.fix)saveMpos();LD=null};
+  wrap.addEventListener('pointerup',end,true);wrap.addEventListener('pointercancel',end,true);
+  ['dblclick','click'].forEach(t=>wrap.addEventListener(t,ev=>{if(Date.now()-lblT<700||hit(ev.clientX,ev.clientY))ev.stopPropagation()},true));   // 꼬리표 위 두 번 누르기는 차트 확대 풀기로 넘기지 않음
+  // 폰: 꼬리표 위에서 시작한 손가락은 페이지 스크롤로 넘기지 않음
+  wrap.addEventListener('touchstart',ev=>{const t=ev.touches[0];if(ev.touches.length===1&&hit(t.clientX,t.clientY))ev.preventDefault()},{passive:false,capture:true});
+}
 const markNote=()=>{const n=(MARKS[dayInfo[sel].d]||[]).length;document.getElementById('markNote').textContent=MARK?(n?`이 날 ${n}개 표시됨 · 봉을 누르면 표시/지우기`:'봉을 누르면 그 봉에 시각·가격이 붙습니다'):(n?`이 날 ${n}개 표시됨`:'')};
 const isMarked=o=>(MARKS[dayInfo[sel].d]||[]).some(m=>m>=o&&m<o+IV);
 function setMarkAt(o,on){const d=dayInfo[sel].d,arr=(MARKS[d]||[]).filter(m=>!(m>=o&&m<o+IV));if(on)arr.push(o);if(arr.length)MARKS[d]=arr;else delete MARKS[d];saveMarks();reqBig();markNote()}
 function toggleMark(cx){if(!geo)return;const r=big.getBoundingClientRect(),k=barAt(cx-r.left);if(k<0)return;const o=geo.v.off[k],d=dayInfo[sel].d,arr=MARKS[d]||[];
   const hit=arr.filter(m=>m>=o&&m<o+IV);MARKS[d]=hit.length?arr.filter(m=>!(m>=o&&m<o+IV)):arr.concat(o);if(!MARKS[d].length)delete MARKS[d];saveMarks();hideTip();drawBig();markNote()}
 document.getElementById('markChk').onchange=e=>{MARK=e.target.checked;hideTip();markNote()};
-document.getElementById('markClr').onclick=()=>{delete MARKS[dayInfo[sel].d];saveMarks();drawBig();markNote()};
+document.getElementById('markClr').onclick=()=>{delete MARKS[dayInfo[sel].d];delete MPOS[dayInfo[sel].d];saveMpos();saveMarks();drawBig();markNote()};
 big.addEventListener('pointerdown',ev=>{clickXY=[ev.clientX,ev.clientY]});
 big.addEventListener('pointerup',ev=>{if(!clickXY||scrub)return;const moved=Math.hypot(ev.clientX-clickXY[0],ev.clientY-clickXY[1]);clickXY=null;if(moved>8||ptrs.size>1)return;
   if(MARK)toggleMark(ev.clientX);
