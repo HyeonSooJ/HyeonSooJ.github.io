@@ -103,7 +103,7 @@
 - '비슷한' 요청: sim 블록 = 최근 n일(기본: '오늘'이면 1일, 아니면 5일) 일봉 전일 대비·몸통과 가장 비슷한 과거 n일 → 다음 날/5일 통계 + 일봉 그림
 
 ## Claude(AI) 조건식 물어보기 (2026-12-11 추가)
-- claude.ai 아티팩트 "조건식 물어보기" (원본: claude-artifact/condition-ask.html, capabilities {sample:{}})
+- claude.ai 아티팩트 "조건식 물어보기" https://claude.ai/artifact/2qkB62cBuJdF5M9QnDAJoh (원본: claude-artifact/condition-ask.html, capabilities {sample:{}})
   → 보는 사람의 Claude 계정으로 문장을 블록 JSON으로 바꿈(SCHEMA 프롬프트), 블록 검사(clean) 후 미리보기
   → "결과 보기" = https://hyeonsooj.github.io/chart/cond/#b=<base64url {q,s,b}> 로 열어 사이트가 바로 계산
 - 아티팩트는 외부 fetch가 막혀 데이터는 GitHub 사이트에 두고 계산도 사이트가 함(자동 갱신 그대로)
