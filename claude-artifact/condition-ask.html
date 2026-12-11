@@ -1,0 +1,183 @@
+<title>조건식 물어보기</title>
+<meta name="claude:search" content="주식·코인 조건을 평소 말로 물어보면 Claude가 조건 블록으로 바꿔 주는 페이지. 코스피, 나스닥 종합, SOXL·KORU 코인 데이터에서 조건에 맞는 날짜와 통계를 찾는 조건식 검색 사이트로 바로 이어진다. 입력창 하나와 색깔 블록 미리보기로 된 질문 도구.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE work tool, calm
+   IDEA a query console: one sentence in, Scratch-like blocks out, then jump to the results site
+   PICTURE the block row Claude builds, large and colour-coded
+   COLOUR white ground, near-black ink, block colours from the results site
+   TYPE IBM Plex Sans KR + JetBrains Mono for numbers
+   LAYOUT single column: title, input, blocks, result button; history below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#15181d,#e9ecf1);--mute:light-dark(#646c79,#9098a6);--line:light-dark(#e3e6eb,#2a3039);--soft:light-dark(#f4f6f8,#1a1f26);--acc:light-dark(#1f5fd1,#6aa2ff);
+  --sym:#e8912d;--idx:#3b7ddd;--day:#4c97ff;--val:#3fa34d;--win:#c94fc9;--wd:#8a5cf5;--per:#2a9d9d;--sum:#0fa37f;--out:#5c6270;--sim:#d0802a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0}
+.lead{color:var(--mute);margin:0;font-size:15px}
+textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px;min-height:96px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:10px;padding:12px 20px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+.btn:disabled{opacity:.5}
+.btn2{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.ex{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+#status{color:var(--mute);font-size:14px;min-height:1.4em}
+#status.err{color:#d23a4f}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.explain{font-size:17px;font-weight:500}
+.blocks{display:flex;flex-direction:column;gap:8px}
+.cond{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.b{color:#fff;font-weight:700;font-size:15px;border-radius:6px 14px 14px 6px;padding:6px 12px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);white-space:nowrap}
+.b.n{font-family:"JetBrains Mono",monospace}
+.go{font:inherit;font-size:17px;font-weight:700;text-align:center;text-decoration:none;border-radius:12px;padding:14px;background:var(--acc);color:#fff;display:block}
+.warn{font-size:14px;color:#c4791c}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hist a{color:var(--ink);text-decoration:none;font-size:14px;border-bottom:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:10px}
+.hist a span{color:var(--mute);white-space:nowrap}
+h2{font-size:15px;margin:8px 0 0;color:var(--mute);font-weight:500}
+.note{font-size:13px;color:var(--mute);line-height:1.6}
+.note a{color:inherit}
+</style>
+
+<div class="wrap">
+  <h1>조건식 물어보기</h1>
+  <p class="lead">평소 말로 물어보면 Claude가 조건 블록으로 바꿔서, 매일 데이터가 쌓이는 <a href="https://hyeonsooj.github.io/chart/cond/" style="color:inherit">조건식 찾기 사이트</a>로 바로 보내 줍니다.</p>
+
+  <form id="f" class="row" style="flex-direction:column;align-items:stretch">
+    <label for="q" class="note">무엇이 궁금한가요? (코스피 · 나스닥 종합 · SOXL · KORU)</label>
+    <textarea id="q" placeholder="예) 나스닥이 크게 빠진 다음 날 코루 아침 30분은 보통 어땠어?"></textarea>
+    <div class="row"><button class="btn" id="ask" type="submit">블록으로 바꾸기</button><button class="btn2" id="stop" type="button" hidden>멈추기</button><span id="status" role="status"></span></div>
+  </form>
+  <div class="row" id="exs"></div>
+
+  <section class="card" id="out" hidden>
+    <div class="explain" id="explain"></div>
+    <div class="blocks" id="blocks"></div>
+    <div class="warn" id="warn" hidden></div>
+    <a class="go" id="go" target="_blank" rel="noopener">결과 보기 ↗</a>
+    <div class="note">새 창에서 조건식 찾기 사이트가 열리고 바로 계산합니다. 거기서 블록을 눌러 고칠 수도 있습니다.</div>
+  </section>
+
+  <section id="noai" class="card" hidden>
+    <b>이 화면에서는 Claude를 쓸 수 없습니다.</b>
+    <div class="note">claude.ai에 로그인한 상태로 이 페이지를 열고, "Claude 사용 허용"을 눌러 주세요. 또는 <a href="https://hyeonsooj.github.io/chart/cond/">조건식 찾기 사이트</a>에서 블록을 직접 만들 수 있습니다.</div>
+  </section>
+
+  <h2 id="hh" hidden>최근에 물어본 것</h2>
+  <div class="hist" id="hist"></div>
+
+  <p class="note">계산은 조건식 찾기 사이트가 바이낸스(SOXLUSDT·KORUUSDT 분봉)와 Yahoo Finance(코스피·나스닥 종합 일봉) 데이터로 합니다. Claude는 문장을 블록으로 바꾸기만 하고 숫자를 만들지 않습니다. 물어볼 때마다 이 페이지를 연 사람의 Claude 사용량이 조금 쓰입니다.</p>
+</div>
+
+<script>
+{
+const SITE='https://hyeonsooj.github.io/chart/cond/';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const kst=()=>{const d=new Date(Date.now()+9*3600e3);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const EXS=['나스닥이 크게 빠진 다음 날 코루 아침 30분은 보통 어땠어?','오늘 코스피랑 비슷했던 날 다음날은?','코스피가 이틀 연속 음봉이고 합쳐서 9% 넘게 빠진 날','전날 나스닥 올랐고 soxl 08:48~08:52 올랐으면 08:59까지 오를 확률','9월부터 월요일에 koru 23:30~24:00 2% 이상 떨어진 날 차트'];
+
+const SCHEMA=`너는 주식·코인 조건 검색 사이트의 "블록" 변환기다. 한국어 질문을 아래 JSON 하나로만 바꿔라. 다른 글은 쓰지 마라.
+오늘(한국시간): ${kst()}
+
+출력 형식:
+{"sym":"koru"|"soxl"|"none","blocks":[...],"explain":"질문을 어떻게 이해했는지 한국어 한 문장","unsupported":"이 블록들로 표현 못 한 부분(없으면 빈 문자열)"}
+
+데이터: 코스피(kospi, 일봉 1997~), 나스닥 종합(nasdaq, 일봉 1997~), KORU·SOXL 바이낸스 코인(1분봉, 2026-05~; 하루 = 한국시간 09:00~익일 09:00), ETF(etf, KORU/SOXL 미국 정규장 시가·종가).
+sym: 코인 차트·코인 조건(win 블록, s:"coin"/"etf")이 필요하면 "koru" 또는 "soxl", 지수만이면 "none".
+기준 날짜 D: sym이 코인이면 그 코인의 날짜(달력, 한국시간). sym이 "none"이면 첫 day/sum 블록 지수의 거래일.
+
+블록 종류 (모두 AND):
+1) {"k":"day","s":"kospi|nasdaq|coin|etf","ref":R,"n":N,"m":"pc|oc|up|down","op":">=|<=|>|<","val":숫자}
+   R: 0=당일(D 그 날), 1=전날(D 이전의 마지막 거래일), 2..5=그 전, -1=다음날(D 다음 첫 거래일).
+   나스닥 "전날" = D 전에 끝난 마지막 미국장(예: 한국 수요일 기준 → 미국 화요일). sym이 "none"이고 그 지수 자체가 기준이면 ref 0.
+   N: 1~5, N일 연속(ref부터 그 이전 N일 모두 조건 만족). m: pc=전 거래일 종가 대비 %, oc=그 날 시가 대비 %, up=양봉, down=음봉(up/down이면 op,val 무시).
+   "상승/올랐다"=pc > 0, "하락/빠졌다/마이너스"=pc < 0, "급등"≈+3% 이상, "급락/폭락"≈-3% 이하, "크게"≈±2%.
+2) {"k":"sum","s":...,"ref":R,"n":2..5,"op":...,"val":숫자}  ref부터 이전 n거래일의 pc % 합.
+3) {"k":"win","d1":-1|0|1,"t1":"HH:MM","d2":-1|0|1,"t2":"HH:MM","m":"chg|up|down","op":...,"val":숫자}
+   코인 1분봉 구간. 시각은 한국시간, d는 D 기준 달력 날(-1 전날, 0 당일, 1 익일). 시작 시가→끝 직전 봉 종가 %. "23:30~24:00"은 d2:1,t2:"00:00".
+4) {"k":"wd","set":[1,2,3,4,5]}  요일(0=일 … 6=토), D의 요일.
+5) {"k":"per","from":"YYYY-MM-DD"|"","to":"YYYY-MM-DD"|""}  D의 기간. "9월부터"는 가장 최근의 9월 1일.
+6) {"k":"sim","s":"kospi|nasdaq|coin:koru|coin:soxl","n":1..30,"end":0|1,"top":5|10|20|30}
+   "오늘/최근 n일과 비슷한 날" 찾기(최근 n일 일봉 흐름과 비슷한 과거). 이 블록이 있으면 per 말고 다른 조건 블록은 쓰지 마라. "오늘과 비슷한"은 n:1, 기간 말 없으면 n:5.
+7) {"k":"out","show":"table|chart|stats", 그리고 tt}
+   결과로 무엇을 보여줄지. 없으면 표+차트.
+   chart: "tt":"none"(기본) 또는 "tt":"win"+d1,t1,d2,t2(그 구간만 차트).
+   stats(확률·평균·어땠어): "tt":"win"+d1,t1,d2,t2 (코인 구간 등락) 또는 "tt":"day","s":...,"ref":R,"m":"pc|oc" (예: 다음날 코스피 → ref:-1).
+   table: "tt":"none".
+규칙: 질문의 "~이면/~한 날/~일 때"는 조건, "~어땠어/확률/평균/다음날은?"은 stats. 표현할 수 없는 부분은 지어내지 말고 unsupported에 적어라.
+
+예) "나스닥 종합 +3% 이상일 때 월-금 koru" → {"sym":"koru","blocks":[{"k":"wd","set":[1,2,3,4,5]},{"k":"day","s":"nasdaq","ref":1,"n":1,"m":"pc","op":">=","val":3}],"explain":"전날 나스닥 종합이 3% 이상 오른 평일의 KORU","unsupported":""}
+예) "코스피 급락한 다음날 코스피 어때" → {"sym":"none","blocks":[{"k":"day","s":"kospi","ref":0,"n":1,"m":"pc","op":"<=","val":-3},{"k":"out","show":"stats","tt":"day","s":"kospi","ref":-1,"m":"pc"},{"k":"out","show":"table","tt":"none"}],"explain":"코스피가 3% 이상 빠진 날, 다음 거래일 코스피 등락 통계","unsupported":""}
+
+질문: `;
+
+/* ---------- 블록 검사 (Claude 답을 그대로 믿지 않음) ---------- */
+const OPS=['>=','<=','>','<'],SER=['kospi','nasdaq','coin','etf'],TM=/^([01]\d|2[0-3]):[0-5]\d$/,DT=/^(\d{4}-\d{2}-\d{2})?$/;
+const int=(v,a,b,d)=>{v=Math.round(Number(v));return Number.isFinite(v)&&v>=a&&v<=b?v:d};
+const num=(v,d)=>{v=Number(v);return Number.isFinite(v)?Math.max(-100,Math.min(100,v)):d};
+const win=b=>({d1:int(b.d1,-1,1,0),t1:TM.test(b.t1)?b.t1:'09:00',d2:int(b.d2,-1,1,0),t2:TM.test(b.t2)?b.t2:'09:30'});
+function clean(b){if(!b||typeof b!=='object')return null;
+  if(b.k==='day'&&SER.includes(b.s))return {k:'day',s:b.s,ref:int(b.ref,-1,5,0),n:int(b.n,1,5,1),m:['pc','oc','up','down'].includes(b.m)?b.m:'pc',op:OPS.includes(b.op)?b.op:'>=',val:num(b.val,0)};
+  if(b.k==='sum'&&SER.includes(b.s))return {k:'sum',s:b.s,ref:int(b.ref,-1,5,0),n:int(b.n,2,5,2),op:OPS.includes(b.op)?b.op:'<=',val:num(b.val,0)};
+  if(b.k==='win')return Object.assign({k:'win'},win(b),{m:['chg','up','down'].includes(b.m)?b.m:'chg',op:OPS.includes(b.op)?b.op:'>',val:num(b.val,0)});
+  if(b.k==='wd'&&Array.isArray(b.set)){const s=[...new Set(b.set.map(x=>int(x,0,6,-1)).filter(x=>x>=0))];return s.length?{k:'wd',set:s}:null}
+  if(b.k==='per')return {k:'per',from:DT.test(b.from||'')?b.from||'':'',to:DT.test(b.to||'')?b.to||'':''};
+  if(b.k==='sim'&&['kospi','nasdaq','coin:koru','coin:soxl'].includes(b.s))return {k:'sim',s:b.s,n:int(b.n,1,30,5),end:int(b.end,0,1,0),top:[5,10,20,30].includes(+b.top)?+b.top:10};
+  if(b.k==='out'&&['table','chart','stats'].includes(b.show)){
+    if(b.show==='table')return {k:'out',show:'table',tt:'none'};
+    if(b.tt==='day'&&b.show==='stats'&&SER.includes(b.s))return {k:'out',show:'stats',tt:'day',s:b.s,ref:int(b.ref,-1,5,-1),m:b.m==='oc'?'oc':'pc'};
+    if(b.tt==='win')return Object.assign({k:'out',show:b.show,tt:'win'},win(b));
+    return b.show==='chart'?{k:'out',show:'chart',tt:'none'}:Object.assign({k:'out',show:'stats',tt:'win'},win({}))}
+  return null}
+
+/* ---------- 블록 그리기 (사이트와 같은 색) ---------- */
+const WD='일월화수목금토',SN={kospi:'코스피',nasdaq:'나스닥 종합',coin:'코인 일봉',etf:'ETF 정규장','coin:koru':'KORU 코인','coin:soxl':'SOXL 코인'};
+const REF={'-1':'다음날',0:'당일',1:'전날'},DS={'-1':'전날','0':'당일','1':'익일'},OP={'>=':'이상','<=':'이하','>':'초과','<':'미만'},M={pc:'전일 대비',oc:'시가 대비',up:'양봉',down:'음봉'};
+const ref=r=>REF[r]||(r+'일 전'),pct=v=>(v>0?'+':'')+v+'%';
+const chip=(t,c,n)=>{const e=document.createElement('span');e.className='b'+(n?' n':'');e.style.background=`var(--${c})`;e.textContent=t;return e};
+function row(parts){const d=document.createElement('div');d.className='cond';parts.forEach(p=>d.append(chip(...p)));return d}
+function draw(sym,B){const box=$('blocks');box.textContent='';
+  box.append(row([[sym==='none'?'지수 날짜만':sym.toUpperCase()+' 코인','sym']]));
+  for(const b of B){
+    if(b.k==='day')box.append(row([[SN[b.s],'idx'],[ref(b.ref),'day'],...(b.n>1?[[b.n+'일 연속','day']]:[]),[M[b.m],'val'],...(b.m==='pc'||b.m==='oc'?[[pct(b.val)+' '+OP[b.op],'val',1]]:[])]));
+    else if(b.k==='sum')box.append(row([[SN[b.s],'idx'],[ref(b.ref)+'까지 '+b.n+'일 합','sum'],[pct(b.val)+' '+OP[b.op],'val',1]]));
+    else if(b.k==='win')box.append(row([[`${DS[b.d1]} ${b.t1} ~ ${DS[b.d2]} ${b.t2}`,'win',1],[b.m==='chg'?'등락':b.m==='up'?'상승':'하락','val'],...(b.m==='chg'?[[pct(b.val)+' '+OP[b.op],'val',1]]:[])]));
+    else if(b.k==='wd')box.append(row([[b.set.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)).map(x=>WD[x]).join('·'),'wd']]));
+    else if(b.k==='per')box.append(row([[(b.from||'처음')+' ~ '+(b.to||'지금'),'per',1]]));
+    else if(b.k==='sim')box.append(row([[SN[b.s],'sim'],[(b.end?'전날':'오늘')+'까지 '+b.n+'일 흐름과 비슷한','sim'],[b.top+'개','val']]));
+    else if(b.k==='out')box.append(row([['결과: '+{table:'표',chart:'차트',stats:'통계'}[b.show],'out'],...(b.tt==='win'?[[`${DS[b.d1]} ${b.t1} ~ ${DS[b.d2]} ${b.t2}`,'win',1]]:b.tt==='day'?[[SN[b.s]+' '+ref(b.ref)+' '+M[b.m],'idx']]:[])]))}}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+
+/* ---------- 기록 ---------- */
+let H=[];try{H=JSON.parse(localStorage.getItem('ask_hist')||'[]')}catch(e){}
+function drawHist(){const h=$('hist');h.textContent='';$('hh').hidden=!H.length;
+  H.slice(0,8).forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';const t=document.createElement('b');t.style.fontWeight='500';t.textContent=x.q;const s=document.createElement('span');s.textContent='결과 ↗';a.append(t,s);h.append(a)})}
+drawHist();
+
+/* ---------- 묻기 ---------- */
+EXS.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='ex';b.textContent=x;b.onclick=()=>{$('q').value=x;$('q').focus()};$('exs').append(b)});
+let sample=null,ctl=null;
+const status=(t,e)=>{$('status').textContent=t;$('status').className=e?'err':''};
+(async()=>{try{sample=await window.claude?.use?.('sample')}catch(e){}if(!sample){$('noai').hidden=false;$('ask').disabled=true}})();
+const COPY={not_granted:'Claude 사용을 허용하지 않아 바꿀 수 없습니다.',sampling_disabled:'이 계정에서는 Claude를 쓸 수 없습니다.',rate_limited:'요청이 많습니다. 잠시 뒤에 다시 눌러 주세요.',session_expired:'claude.ai에 다시 로그인해 주세요.',invalid_json:'답을 블록으로 읽지 못했습니다. 다시 눌러 주세요.',refused:'이 질문은 바꿀 수 없습니다. 다르게 물어봐 주세요.'};
+$('stop').onclick=()=>ctl?.abort();
+$('f').addEventListener('submit',async ev=>{ev.preventDefault();const q=$('q').value.trim();if(!q||!sample)return;
+  ctl=new AbortController();$('ask').disabled=true;$('stop').hidden=false;status('Claude가 읽는 중…');
+  try{const r=await sample.json(SCHEMA+q,{signal:ctl.signal,modelTier:'default',effort:'low'});
+    const B=(Array.isArray(r?.blocks)?r.blocks:[]).map(clean).filter(Boolean),dropped=(r?.blocks?.length||0)-B.length;
+    if(!B.length){status('조건을 찾지 못했습니다. '+(r?.unsupported||'다르게 물어봐 주세요.'),true);$('out').hidden=true;return}
+    const needCoin=B.some(b=>b.k==='win'||(b.k==='day'||b.k==='sum')&&(b.s==='coin'||b.s==='etf')||b.k==='out'&&b.tt==='win'&&b.show==='stats');
+    let sym=['koru','soxl','none'].includes(r.sym)?r.sym:'none';if(needCoin&&sym==='none')sym='koru';const sim=B.find(b=>b.k==='sim');if(sim)sym=sim.s.startsWith('coin:')?sim.s.slice(5):'none';
+    $('explain').textContent=String(r.explain||'');draw(sym,B);
+    const w=[r.unsupported?'표현하지 못한 부분: '+r.unsupported:'',dropped>0?`읽지 못한 블록 ${dropped}개는 뺐습니다.`:''].filter(Boolean).join(' ');$('warn').textContent=w;$('warn').hidden=!w;
+    const url=SITE+'#b='+enc({q,s:sym,b:B});$('go').href=url;$('out').hidden=false;status('');
+    H=[{q,url},...H.filter(x=>x.q!==q)].slice(0,20);try{localStorage.setItem('ask_hist',JSON.stringify(H))}catch(e){}drawHist();
+  }catch(e){if(e?.code!=='cancelled')status(COPY[e?.code]||'잠시 문제가 생겼습니다. 다시 눌러 주세요.',true);else status('')}
+  finally{$('ask').disabled=!sample;$('stop').hidden=true}});
+}
+</script>

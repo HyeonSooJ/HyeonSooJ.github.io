@@ -377,6 +377,12 @@ $('csv').onclick=()=>{if(!LAST)return;const lines=[['날짜','요일',...LAST.co
 try{const s=JSON.parse(localStorage.getItem('cond_state')||'null');if(s){$('q').value=s.q||'';SYM=s.SYM||'koru';BL=s.BL||[]}}catch(e){}
 if(!BL.length){$('q').value=$('q').value||EXS[0];$('parse').click()}
 render();
+// 주소 #b=… : Claude(AI) 페이지가 만든 블록을 받아 바로 계산  {q: 원래 문장, s: 종목, b: 블록들}
+{const m=location.hash.match(/[#&]b=([^&]+)/);if(m)try{
+  const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+  if(Array.isArray(o.b)&&o.b.length){$('q').value=o.q||'';SYM=['koru','soxl','none'].includes(o.s)?o.s:'none';BL=o.b;render();
+    $('unk').textContent='';const n=document.createElement('div');n.className='sub';n.style.cssText='margin-top:6px;color:var(--b-idx)';n.textContent='Claude가 문장을 블록으로 바꿔 보냈습니다. 블록이 맞는지 확인하세요.';$('blocks').after(n);
+    history.replaceState(null,'',location.pathname);run()}}catch(e){status('Claude가 보낸 조건을 읽지 못했습니다',true)}}
 </script>
 </body>
 </html>
