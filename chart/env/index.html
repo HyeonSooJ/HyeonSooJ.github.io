@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="지금 코스피·나스닥 선물 환경과 비슷했던 2026년 과거 시점을 찾아, 그 뒤 24시간 SOXL·나스닥 선물 움직임을 통계로 보여줍니다">
+<title>시장 환경 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#14171c; --muted:#6a7280; --line:#e2e5ea; --chip:#eef0f3;
+  --up:#1fa874; --down:#e8384f; --acc:#d9822b; --hl:rgba(240,164,58,.16); --grid:#eceef2;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1216; --panel:#161a20; --fg:#e8ebf0; --muted:#8b93a1; --line:#262c35; --chip:#1f242c;
+  --up:#2ebd85; --down:#f6465d; --acc:#f0a43a; --hl:rgba(240,164,58,.14); --grid:#1f242c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#161a20; --fg:#e8ebf0; --muted:#8b93a1; --line:#262c35; --chip:#1f242c;
+  --up:#2ebd85; --down:#f6465d; --acc:#f0a43a; --hl:rgba(240,164,58,.14); --grid:#1f242c; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px 32px;display:flex;flex-direction:column;gap:12px;max-width:1100px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+h1{font-size:18px;margin:0;font-weight:700}
+h2{font-size:15px;margin:0 0 8px;font-weight:700}
+.sub{color:var(--muted);font-size:12px}
+header nav{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+header nav a{font-size:13px;font-weight:600;color:var(--fg)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+label.f{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+select,input[type=datetime-local]{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.btn{font:inherit;font-size:14px;font-weight:600;color:var(--bg);background:var(--fg);border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn2{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+.note{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--chip)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+th:first-child{background:var(--chip)}
+td.l,th.l{text-align:left}
+.num{font-family:var(--mono);font-size:12.5px}
+.up{color:var(--up)}.dn{color:var(--down)}.mu{color:var(--muted)}
+.badge{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px}
+tr.ext td{background:var(--hl)}
+tr.ext td:first-child{background:linear-gradient(var(--hl),var(--hl)),var(--panel)}
+tr.grp td{background:var(--chip);font-weight:700;font-size:12px}
+tr.now td{background:var(--hl)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card b{font-size:13px}
+.card p{margin:4px 0 0;font-size:13px}
+ul.lim{margin:4px 0 0;padding-left:18px;font-size:13px}
+ul.lim li{margin:2px 0}
+#status{font-size:13px}
+#status.err{color:var(--down)}
+svg text{font-family:var(--mono);font-size:10px;fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+#report{display:flex;flex-direction:column;gap:12px}
+a{color:inherit}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>시장 환경 비교</h1>
+  <span class="sub" id="range">데이터를 불러오는 중…</span>
+  <nav><a href="../">분봉 차트 →</a><a href="../similar/">비슷한 날 찾기 →</a></nav>
+</header>
+
+<section class="panel">
+  <div class="row">
+    <label class="f">기준 시각(한국)
+      <input type="datetime-local" id="tIn" step="3600"></label>
+    <button class="btn2" id="nowBtn">지금</button>
+    <button class="btn" id="runBtn">분석</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="f">비교 방식
+      <select id="mode"><option value="abs">절대 (수치가 비슷한)</option><option value="rel">상대 (평소 변동폭 대비 크기가 비슷한)</option></select></label>
+    <label class="f">같은 시각대
+      <select id="hourWin"><option value="1">±1시간</option><option value="3">±3시간</option><option value="99">전체 시각</option></select></label>
+    <label class="f">사례 수
+      <select id="topK"><option>10</option><option>20</option><option>30</option></select></label>
+    <label class="f">사례 간 최소 간격
+      <select id="gap"><option value="1440">1일</option><option value="4320" selected>3일</option><option value="7200">5일</option></select></label>
+    <label class="f"><input type="checkbox" id="extW" checked> 극단 지표 우선(가중 ×3)</label>
+  </div>
+  <p class="note" style="margin:8px 0 0">기준 시각까지 나온 데이터로만 지금의 환경을 계산하고, 그 뒤 24시간 결과가 이미 끝난 과거 시점만 비교 대상으로 씁니다. 지난 시각을 넣으면 그때 기준으로 다시 계산하고, 그 뒤 실제 움직임도 함께 보여줍니다.</p>
+  <div id="status" style="margin-top:6px"></div>
+</section>
+
+<div id="report" hidden>
+  <section class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="repTitle" style="margin:0"></h2>
+      <button class="btn2" id="saveBtn">리포트 사진 저장</button>
+    </div>
+    <p class="note" id="repSub" style="margin:4px 0 0"></p>
+  </section>
+
+  <section class="panel">
+    <h2>① 현재 시장 환경</h2>
+    <p id="extSum" style="margin:0 0 8px;font-size:13px"></p>
+    <div class="tw"><table id="featTbl"></table></div>
+    <p class="note" style="margin:6px 0 0">백분위 = 2026년 1월~기준 시각까지 같은 지표 값 중 위치(0=가장 낮음, 100=가장 높음). 5 이하·95 이상이면 <span class="badge" style="margin:0">극단</span>. 체크를 끄면 그 지표는 비교에서 뺍니다(바꾸면 바로 다시 계산).</p>
+  </section>
+
+  <section class="panel">
+    <h2 id="caseTitle">② 과거 유사 사례</h2>
+    <div class="tw"><table id="caseTbl"></table></div>
+    <p class="note" style="margin:6px 0 0">유사도 100 = 선택한 지표가 모두 같음. 날짜를 누르면 그날 SOXL 코인 분봉 차트가 열립니다. "정규장" = 기준 시각 뒤 처음 열리는 미국 정규장의 SOXL ETF 시가→종가. 고점·저점 = 그 정규장 안에서 시가 대비.</p>
+  </section>
+
+  <section class="panel">
+    <h2>③ 이후 24시간 통계</h2>
+    <div class="tw"><table id="statTbl"></table></div>
+    <p class="note" id="dispNote" style="margin:6px 0 0"></p>
+  </section>
+
+  <section class="panel">
+    <h2>④ 시간대별 움직임</h2>
+    <div class="row" style="margin-bottom:6px">
+      <label class="f">종목
+        <select id="pathSer"><option value="nq">나스닥100 선물</option><option value="sx">SOXL ETF (시간외 포함)</option><option value="sc">SOXL 코인 (5/15~)</option></select></label>
+    </div>
+    <div id="pathBox"></div>
+    <div class="legend" id="pathLeg"></div>
+  </section>
+
+  <section class="panel">
+    <h2>⑤ 롱·숏 시나리오 (과거 사례가 실제로 간 길)</h2>
+    <div class="cards" id="scen"></div>
+    <p class="note" style="margin:6px 0 0">방향을 정해 주는 것이 아니라, 유사 사례를 결과대로 나눠 각각 어떤 경로였는지 보여줍니다. 판단은 직접 하세요.</p>
+  </section>
+
+  <section class="panel">
+    <h2>⑥ 신뢰도와 한계</h2>
+    <ul class="lim" id="limits"></ul>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const WD=["일","월","화","수","목","금","토"];
+const H60=60, DAY=1440;
+const parseJs=t=>JSON.parse(t.slice(t.indexOf('=',t.indexOf('const '))+1).trim().replace(/;$/,''));
+const kd=m=>new Date((m+540)*60000);              // 유닉스 분 → 한국시간을 UTC 필드로 담은 Date
+const p2=n=>String(n).padStart(2,'0');
+const fDate=m=>{const d=kd(m);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())};
+const fHM=m=>{const d=kd(m);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+const fMD=m=>{const d=kd(m);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+'('+WD[d.getUTCDay()]+')'};
+const fDT=m=>fMD(m)+' '+fHM(m);
+const kHour=m=>kd(m).getUTCHours();
+const pct=(x,d=2)=>x==null||!isFinite(x)?'–':(x>0?'+':'')+(x*100).toFixed(d)+'%';
+const cls=x=>x==null?'mu':x>0?'up':x<0?'dn':'';
+const cell=(x,d)=>`<td class="num ${cls(x)}">${pct(x,d)}</td>`;
+const status=(t,err)=>{const s=$('status');s.textContent=t;s.className=err?'err':''};
+
+/* ---------- 시계열: 점(그 시각에 알려진 가격) + 거래일 종가 ---------- */
+function mkSeries(pts,closes){
+  pts.sort((a,b)=>a.t-b.t);closes.sort((a,b)=>a.t-b.t);
+  const T=pts.map(p=>p.t),CT=closes.map(c=>c.t);
+  const bs=(arr,x)=>{let lo=0,hi=arr.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(arr[m]<=x){r=m;lo=m+1}else hi=m-1}return r};
+  return {pts,closes,T,CT,
+    i:x=>bs(T,x),                       // x 시각까지 알려진 마지막 점
+    ci:x=>bs(CT,x),                     // x 시각까지 끝난 마지막 거래일
+    P(x){const i=bs(T,x);return i<0?null:pts[i].c}};
+}
+// 직전 N번째 종가 대비(기준 시각 마지막 가격이 그 거래일 종가면 그날은 '오늘'로 침)
+function retN(S,x,N){const i=S.i(x);if(i<0)return null;const L=S.pts[i].t;const j=S.ci(L-1)-N+1;return j<0?null:S.pts[i].c/S.closes[j].c-1}
+function std(a){const n=a.length;if(n<2)return null;const m=a.reduce((s,v)=>s+v,0)/n;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(n-1))}
+function dailyVol(S,x,n=30){const j=S.ci(x);if(j<n)return null;const r=[];for(let k=j-n+1;k<=j;k++)r.push(Math.log(S.closes[k].c/S.closes[k-1].c));return std(r)}
+function rvRatio(S,x){const j=S.ci(x),i=S.i(x);if(j<31||i<0)return null;
+  const a=S.closes[j-3].t,b=S.closes[j-30].t,lo=S.i(b);const s=[],l=[];
+  for(let k=Math.max(1,lo);k<=i;k++){const r=Math.log(S.pts[k].c/S.pts[k-1].c);if(!isFinite(r))continue;l.push(r);if(S.pts[k].t>a)s.push(r)}
+  const A=std(s),B=std(l);return A&&B?A/B:null}
+function vRatio(S,x){const j=S.ci(x);if(j<21)return null;
+  const sum=(a,b)=>{let v=0;for(let k=S.i(a)+1;k<=S.i(b);k++)v+=S.pts[k].v||0;return v};
+  const last=sum(S.closes[j-1].t,S.closes[j].t);let tot=0;for(let k=j-20;k<j;k++)tot+=sum(S.closes[k-1].t,S.closes[k].t);
+  return tot>0?last/(tot/20):null}
+
+/* ---------- 데이터 ---------- */
+let SER={},COIN=null,GRID=[],LAST=0,FIRST=0;
+const FILES=['hourly/kospi.js','hourly/nq.js','hourly/soxl.js','index/kospi.js','soxl/data.js'];
+Promise.all(FILES.map(f=>fetch('../data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.text()})))
+.then(([k,n,s,ki,sc])=>{
+  k=parseJs(k);n=parseJs(n);s=parseJs(s);ki=parseJs(ki);sc=parseJs(sc);
+  // 코스피: 09시 시가 점 + 시간봉 끝 + 15:30 종가(일봉)
+  const kp=[],kc=[];
+  for(const b of k){const h=kHour(b[0]);if(h>=15)continue;
+    if(h===9)kp.push({t:b[0],c:b[1],h:b[1],l:b[1],v:0});
+    kp.push({t:b[0]+(h===14?80:60),c:b[4],h:b[2],l:b[3],v:b[5]})}
+  for(const r of ki){if(r[0]<'2026-01-01')continue;const [y,m,d]=r[0].split('-').map(Number);const t=Date.UTC(y,m-1,d,6,30)/60000;
+    kc.push({t,c:r[4]});kp.push({t,c:r[4],h:r[4],l:r[4],v:0})}
+  SER.k=mkSeries(kp,kc);
+  // 나스닥 선물: 1시간 넘게 비면 거래일 경계
+  const np=n.map(b=>({t:b[0]+60,c:b[4],h:b[2],l:b[3],v:b[5],s:b[0]})),nc=[];
+  for(let i=0;i<np.length;i++)if(i===np.length-1||np[i+1].s-np[i].s>60)nc.push({t:np[i].t,c:np[i].c});
+  if(Date.now()/60000-np.at(-1).t<90)nc.pop();   // 아직 거래 중인 마지막 거래일은 종가로 안 씀
+  SER.n=mkSeries(np,nc);
+  // SOXL ETF: 봉 끝 = 다음 봉 시작과 1시간 중 이른 쪽, 정규장 마지막 봉 = 종가
+  const sp=[],scl=[],REG=[];let cur=null;
+  for(let i=0;i<s.length;i++){const b=s[i],nx=s[i+1];const e=Math.min(b[0]+60,nx?nx[0]:b[0]+60);
+    sp.push({t:e,c:b[4],h:b[2],l:b[3],v:b[5],reg:b[6]});
+    if(b[6]){if(!cur){cur={open:b[0],o:b[1],bars:[]};REG.push(cur)}cur.bars.push({s:b[0],e,o:b[1],h:b[2],l:b[3],c:b[4]})}
+    else cur=null}
+  for(const r of REG){r.close=r.bars[r.bars.length-1].e;r.c=r.bars[r.bars.length-1].c;if(r.close<=Date.now()/60000)scl.push({t:r.close,c:r.c})}
+  SER.s=mkSeries(sp,scl);SER.s.reg=REG;
+  // SOXL 코인 3분봉 (한국 09:00 = UTC 자정 기준)
+  const cp=[];for(const [d,st,f] of sc){const [y,m,dd]=d.split('-').map(Number);const base=Date.UTC(y,m-1,dd)/60000;
+    for(let i=0;i*5<f.length;i++){const q=i*5;cp.push({t:base+(st+i)*3+3,c:f[q+3]/100,h:f[q+1]/100,l:f[q+2]/100,o:f[q]/100})}}
+  COIN=mkSeries(cp,[]);
+  // 비교 시점: 2026년 정시 중 나스닥 선물이 거래 중이던 시각, 지표 계산에 30거래일 이상 확보된 뒤부터
+  LAST=SER.n.pts[SER.n.pts.length-1].t;
+  FIRST=Math.max(SER.k.closes[31]?.t||0,SER.n.closes[31]?.t||0,Date.UTC(2026,0,1)/60000);
+  FIRST=Math.ceil(FIRST/60)*60;
+  for(let g=FIRST;g<=LAST;g+=60){const i=SER.n.i(g);if(i>=0&&SER.n.pts[i].t>g-90)GRID.push(g)}
+  $('range').textContent='2026년 1시간봉 · 코스피 '+fDate(SER.k.pts[0].t)+'~'+fDate(SER.k.pts.at(-1).t)+' · 나스닥 선물 ~'+fDT(LAST)+' · SOXL 코인 '+sc[0][0]+'~'+sc.at(-1)[0];
+  setNow();run();
+}).catch(e=>{$('range').textContent='데이터를 불러오지 못했습니다: '+e.message;status(e.message,true)});
+
+/* ---------- 지표 ---------- */
+const SNAME={k:'코스피',n:'나스닥100 선물',s:'SOXL ETF'};
+const FDEF=[];
+for(const s of ['k','n','s'])FDEF.push(
+  {id:s+'r1',s,lab:'직전 종가 대비',kind:'r',N:1},
+  {id:s+'r3',s,lab:'3거래일',kind:'r',N:3},
+  {id:s+'r5',s,lab:'5거래일',kind:'r',N:5},
+  {id:s+'r10',s,lab:'10거래일',kind:'r',N:10},
+  {id:s+'rv',s,lab:'변동성 (최근 3일 ÷ 30일)',kind:'x',one:true},
+  {id:s+'vr',s,lab:'거래량 (전 거래일 ÷ 20일 평균)',kind:'x',one:true});
+FDEF.push({id:'gap5',s:'x',lab:'코스피 5일 − 나스닥 선물 5일',kind:'r'});
+const DEF_ON=new Set(FDEF.filter(f=>f.s!=='s').map(f=>f.id));
+let ON=new Set(DEF_ON);
+try{const v=JSON.parse(localStorage.getItem('env_on')||'null');if(Array.isArray(v))ON=new Set(v)}catch(e){}
+const FC=new Map();       // (시각) → {raw, rel}
+function feats(x){
+  if(FC.has(x))return FC.get(x);
+  const raw={},rel={};
+  for(const f of FDEF){let v=null,r=null;
+    if(f.id==='gap5'){const a=retN(SER.k,x,5),b=retN(SER.n,x,5);if(a!=null&&b!=null){v=a-b;
+        const va=dailyVol(SER.k,x),vb=dailyVol(SER.n,x);if(va&&vb)r=a/(va*Math.sqrt(5))-b/(vb*Math.sqrt(5))}}
+    else{const S=SER[f.s];
+      if(f.kind==='r'){v=retN(S,x,f.N);const dv=dailyVol(S,x);if(v!=null&&dv)r=v/(dv*Math.sqrt(f.N))}
+      else{v=f.id.endsWith('rv')?rvRatio(S,x):vRatio(S,x);r=v}}
+    raw[f.id]=v;rel[f.id]=r}
+  const o={raw,rel};FC.set(x,o);return o}
+
+/* ---------- 이후 24시간 결과 ---------- */
+const OC=new Map();
+function moveOf(S,a,b){const pa=S.P(a);if(pa==null)return null;const ia=S.i(a),ib=S.i(b);if(ib<=ia)return null;
+  let hi=-Infinity,lo=Infinity;for(let k=ia+1;k<=ib;k++){hi=Math.max(hi,S.pts[k].h);lo=Math.min(lo,S.pts[k].l)}
+  return {r:S.pts[ib].c/pa-1,up:hi/pa-1,dn:lo/pa-1}}
+function outcome(x){
+  if(OC.has(x))return OC.get(x);
+  const e=x+DAY,o={};
+  const lastOf=S=>S.pts.at(-1).t;
+  if(e<=LAST){const m=moveOf(SER.n,x,e);if(m){o.nq=m.r;o.nqUp=m.up;o.nqDn=m.dn}}
+  if(e<=lastOf(SER.s)){const m=moveOf(SER.s,x,e);if(m){o.sx=m.r;o.sxUp=m.up;o.sxDn=m.dn}}
+  if(e<=lastOf(COIN)&&COIN.i(x)>=0&&x>=COIN.pts[0].t){const m=moveOf(COIN,x,e);if(m){o.sc=m.r;o.scUp=m.up;o.scDn=m.dn}}
+  if(e<=SER.k.pts.at(-1).t){const a=SER.k.P(x),b=SER.k.P(e);if(a&&b)o.k=b/a-1}
+  const R=SER.s.reg.find(r=>r.open>=x&&r.open<e);
+  if(R&&R.close<=lastOf(SER.s)){
+    let hi=-Infinity,lo=Infinity,hs=0,ls=0;for(const b of R.bars){if(b.h>hi){hi=b.h;hs=b.s}if(b.l<lo){lo=b.l;ls=b.s}}
+    o.reg=R.c/R.o-1;o.regUp=hi/R.o-1;o.regDn=lo/R.o-1;o.hiT=hs;o.loT=ls;o.regOpen=R.open;
+    const f=R.bars[0].c-R.o,fin=R.c-R.o;o.rev=(f*fin<0)?1:0;
+    const pr=SER.s.P(x);if(pr)o.pre=R.o/pr-1}
+  OC.set(x,o);return o}
+function pathOf(ser,x){const S=ser==='nq'?SER.n:ser==='sx'?SER.s:COIN;const a=S.P(x);if(a==null||(ser==='sc'&&x<COIN.pts[0].t))return null;
+  const end=S.pts.at(-1).t,out=[];for(let h=0;h<=24;h++){const t=x+h*60;out.push(t<=end?S.P(t)/a-1:null)}return out}
+
+/* ---------- 분석 ---------- */
+function setNow(){const now=Math.floor(Date.now()/60000/60)*60;let T=now;
+  const i=SER.n.i(T);if(i<0||SER.n.pts[i].t<=T-90)T=Math.floor(SER.n.pts[i].t/60)*60;
+  const d=kd(T);$('tIn').value=d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+':00';
+  $('tIn').dataset.closed=T!==now?'1':''}
+function readT(){const v=$('tIn').value;if(!v)return null;const [dd,tt]=v.split('T');const [y,m,d]=dd.split('-').map(Number);const [h]=tt.split(':').map(Number);
+  return Date.UTC(y,m-1,d,h)/60000-540}
+function pctRank(arr,v){let lo=0;for(const a of arr)if(a<v)lo++;let eq=0;for(const a of arr)if(a===v)eq++;return (lo+eq/2)/arr.length*100}
+function stats(a){a=a.filter(v=>v!=null&&isFinite(v));const n=a.length;if(!n)return {n:0};const s=[...a].sort((x,y)=>x-y);
+  const mean=a.reduce((x,y)=>x+y,0)/n;return {n,up:a.filter(v=>v>0).length/n,mean,med:n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2,max:s[n-1],min:s[0],sd:std(a)}}
+
+let LASTRES=null;
+function run(){
+  let T=readT();if(T==null){status('기준 시각을 넣어 주세요.',true);return}
+  let moved='';
+  const i=SER.n.i(T);
+  if(i<0||T<FIRST){status('2026년 데이터가 30거래일 이상 쌓인 '+fDT(FIRST)+' 이후로 골라 주세요.',true);return}
+  if(SER.n.pts[i].t<=T-90){const T2=Math.floor(SER.n.pts[i].t/60)*60;moved=fDT(T)+'은 나스닥 선물 휴장 시간이라 마지막 거래 시각 '+fDT(T2)+' 기준으로 계산했습니다.';T=T2}
+  if(T>LAST+60){T=Math.floor(LAST/60)*60}
+  const mode=$('mode').value,hw=+$('hourWin').value,K=+$('topK').value,GAP=+$('gap').value,useExt=$('extW').checked;
+  const key=mode==='rel'?'rel':'raw';
+  const cur=feats(T);
+  // 기준 시각까지의 모든 정시 값 → 표준편차·백분위 (미래 값은 안 씀)
+  const past=GRID.filter(g=>g<=T);
+  const dist={};for(const f of FDEF){dist[f.id]={raw:[],rel:[]};}
+  for(const g of past){const F=feats(g);for(const f of FDEF){if(F.raw[f.id]!=null)dist[f.id].raw.push(F.raw[f.id]);if(F.rel[f.id]!=null)dist[f.id].rel.push(F.rel[f.id])}}
+  const sd={},prc={},ext={};
+  for(const f of FDEF){sd[f.id]=std(dist[f.id][key])||1;
+    const v=cur.raw[f.id];prc[f.id]=v==null?null:pctRank(dist[f.id].raw,v);
+    ext[f.id]=prc[f.id]!=null&&(f.one?prc[f.id]>=95:(prc[f.id]<=5||prc[f.id]>=95))}
+  const W={};for(const f of FDEF)W[f.id]=ON.has(f.id)&&cur[key][f.id]!=null?(useExt&&ext[f.id]?3:1):0;
+  const wsum=Object.values(W).reduce((a,b)=>a+b,0);
+  if(!wsum){status('비교할 지표를 하나 이상 켜 주세요.',true);renderFeat(T,cur,prc,ext);return}
+  // 후보: 기준 시각보다 24시간 이상 전(결과가 이미 끝난 시점), 같은 시각대
+  const th=kHour(T);
+  const cands=[];
+  for(const g of past){if(g>T-DAY)break;
+    if(hw<24){let dh=Math.abs(kHour(g)-th);dh=Math.min(dh,24-dh);if(dh>hw)continue}
+    const F=feats(g)[key];let s=0,ws=0;
+    for(const f of FDEF){const w=W[f.id];if(!w||F[f.id]==null)continue;s+=w*((F[f.id]-cur[key][f.id])/sd[f.id])**2;ws+=w}
+    if(ws<wsum*0.6)continue;
+    cands.push({t:g,d:Math.sqrt(s/ws)})}
+  cands.sort((a,b)=>a.d-b.d);
+  const pick=[];for(const c of cands){if(pick.length>=K)break;if(pick.every(p=>Math.abs(p.t-c.t)>=GAP))pick.push(c)}
+  LASTRES={T,cur,prc,ext,W,sd,key,pick,cands,moved};
+  status(moved||'');
+  render();
+}
+
+/* ---------- 화면 ---------- */
+function fv(f,v){return v==null?'–':f.kind==='x'?v.toFixed(2)+'배':pct(v)}
+function renderFeat(T,cur,prc,ext){
+  let h='<thead><tr><th class="l">지표</th><th>값</th><th>2026 백분위</th><th>비교에 사용</th></tr></thead><tbody>';
+  let g='';
+  for(const f of FDEF){if(f.s!==g){g=f.s;h+=`<tr class="grp"><td colspan="4">${f.s==='x'?'지수 사이 관계':SNAME[f.s]}${f.s==='s'?' <span class="mu" style="font-weight:400">(기본 꺼짐)</span>':''}</td></tr>`}
+    const v=cur.raw[f.id],p=prc[f.id];
+    h+=`<tr class="${ext[f.id]?'ext':''}"><td>${f.lab}${ext[f.id]?'<span class="badge">극단</span>':''}</td><td class="num ${f.kind==='r'?cls(v):''}">${fv(f,v)}</td><td class="num">${p==null?'–':p.toFixed(0)}</td>
+      <td><input type="checkbox" data-f="${f.id}" ${ON.has(f.id)?'checked':''} aria-label="${(SNAME[f.s]||'')+' '+f.lab} 사용"></td></tr>`}
+  $('featTbl').innerHTML=h+'</tbody>';
+  $('featTbl').querySelectorAll('input[data-f]').forEach(c=>c.onchange=()=>{c.checked?ON.add(c.dataset.f):ON.delete(c.dataset.f);
+    try{localStorage.setItem('env_on',JSON.stringify([...ON]))}catch(e){}run()});
+  const ex=FDEF.filter(f=>ext[f.id]).map(f=>`<b>${f.s==='x'?'':SNAME[f.s]+' '}${f.lab} ${fv(f,cur.raw[f.id])}</b> (백분위 ${prc[f.id].toFixed(0)})`);
+  $('extSum').innerHTML=ex.length?'극단 조건: '+ex.join(' · '):'극단(백분위 5 이하·95 이상)에 해당하는 지표가 없습니다 — 평범한 시장일수록 유사 사례의 설명력은 약할 수 있습니다.';
+}
+function diffTxt(c){const R=LASTRES,F=feats(c.t)[R.key];let best=null,bv=-1;
+  for(const f of FDEF){if(!R.W[f.id]||F[f.id]==null)continue;const v=Math.abs(F[f.id]-R.cur[R.key][f.id])/R.sd[f.id]*Math.sqrt(R.W[f.id]);if(v>bv){bv=v;best=f}}
+  if(!best)return '';const raw=feats(c.t).raw[best.id];
+  return `${best.s==='x'?'괴리':SNAME[best.s].replace('나스닥100 선물','나스닥')+' '+best.lab.replace(/ \(.*/,'')} ${fv(best,raw)} (현재 ${fv(best,R.cur.raw[best.id])})`}
+function render(){
+  const R=LASTRES,{T,cur,prc,ext,pick}=R;
+  $('report').hidden=false;
+  $('repTitle').textContent=fDT(T)+' 기준 시장 환경 리포트';
+  $('repSub').textContent=($('mode').value==='rel'?'상대':'절대')+' 비교 · 같은 시각대 '+($('hourWin').value==='99'?'전체':'±'+$('hourWin').value+'시간')+' · 사례 간격 '+(+$('gap').value/1440)+'일 · 데이터 2026년 (Yahoo Finance 1시간봉, 바이낸스 SOXL 코인 3분봉)';
+  renderFeat(T,cur,prc,ext);
+  // 사례 표
+  const now=outcome(T),hasNow=Object.keys(now).length>0;
+  $('caseTitle').textContent='② 과거 유사 사례 TOP '+pick.length+(pick.length<+$('topK').value?' (조건에 맞는 시점이 부족)':'');
+  let h='<thead><tr><th class="l">시점(한국)</th><th>유사도</th><th>코스피 5일</th><th>나스닥 5일</th><th>코스피 직전</th><th>나스닥 직전</th><th>나스닥 24h</th><th>SOXL 코인 24h</th><th>정규장</th><th>정규장 고점</th><th>정규장 저점</th><th>장중 전환</th><th class="l">가장 다른 점</th></tr></thead><tbody>';
+  const row=(lab,x,sim,extra,c)=>{const F=feats(x).raw,o=outcome(x);
+    return `<tr class="${c||''}"><td>${lab}</td><td class="num">${sim}</td>${cell(F.kr5)}${cell(F.nr5)}${cell(F.kr1)}${cell(F.nr1)}${cell(o.nq)}${cell(o.sc)}${cell(o.reg)}${cell(o.regUp)}${cell(o.regDn)}<td>${o.rev==null?'–':o.rev?'전환':'유지'}</td><td class="l mu" style="font-size:12px">${extra}</td></tr>`};
+  h+=row('<b>기준 '+fDT(T)+'</b>',T,'–',hasNow?'이후 실제 결과(비교용)':'아직 결과 없음','now');
+  pick.forEach((c,i)=>{h+=row(`${i+1}. <a href="../#soxl&days=${fDate(c.t)}" target="_blank" rel="noopener">${fDT(c.t)}</a>`,c.t,(100*Math.exp(-c.d)).toFixed(0),diffTxt(c))});
+  $('caseTbl').innerHTML=h+'</tbody>';
+  // 통계 표
+  const base=R.cands.map(c=>outcome(c.t)),top=pick.map(c=>outcome(c.t));
+  const M=[['nq','나스닥 선물 24h'],['nqUp','나스닥 24h 최대 상승'],['nqDn','나스닥 24h 최대 하락'],['sx','SOXL ETF 24h (시간외 포함)'],['sc','SOXL 코인 24h'],['k','코스피 24h'],
+    ['pre','SOXL 기준→정규장 시가'],['reg','SOXL 정규장 시가→종가'],['regUp','정규장 최대 상승'],['regDn','정규장 최대 하락'],['rev','정규장 장중 방향 전환']];
+  h='<thead><tr><th class="l">항목</th><th>사례 수</th><th>상승 비율</th><th>평균</th><th>중앙값</th><th>최대</th><th>최소</th><th>편차</th><th class="mu">평소 상승 비율</th><th class="mu">평소 평균</th><th class="mu">평소 편차</th></tr></thead><tbody>';
+  for(const [k,lab] of M){const a=stats(top.map(o=>o[k])),b=stats(base.map(o=>o[k]));
+    if(k==='rev'){h+=`<tr><td>${lab}</td><td class="num">${a.n}</td><td class="num" colspan="6" style="text-align:left">${a.n?(a.mean*100).toFixed(0)+'% 사례에서 첫 1시간 방향과 마감 방향이 반대':'–'}</td><td class="num mu">${b.n?(b.mean*100).toFixed(0)+'%':'–'}</td><td></td><td></td></tr>`;continue}
+    h+=`<tr><td>${lab}</td><td class="num">${a.n}</td><td class="num">${a.n?(a.up*100).toFixed(0)+'%':'–'}</td>${cell(a.mean)}${cell(a.med)}${cell(a.max)}${cell(a.min)}<td class="num">${a.sd==null?'–':(a.sd*100).toFixed(2)+'%'}</td>
+      <td class="num mu">${b.n?(b.up*100).toFixed(0)+'%':'–'}</td><td class="num mu">${pct(b.mean)}</td><td class="num mu">${b.sd==null?'–':(b.sd*100).toFixed(2)+'%'}</td></tr>`}
+  $('statTbl').innerHTML=h+'</tbody>';
+  const dd=k=>{const a=stats(top.map(o=>o[k])),b=stats(base.map(o=>o[k]));return a.sd&&b.sd?a.sd/b.sd:null};
+  const r1=dd('reg'),r2=dd('nq');
+  const word=r=>r==null?'계산 불가':r<0.8?`평소의 ${(r*100).toFixed(0)}% — 덜 흩어짐`:r>1.2?`평소의 ${(r*100).toFixed(0)}% — 더 흩어짐`:`평소의 ${(r*100).toFixed(0)}% — 비슷함`;
+  $('dispNote').innerHTML=`"평소" = 같은 시각대의 비교 대상 전체(${R.cands.length}개 시점). <b>가설 점검</b>: 유사 사례 결과의 편차가 평소보다 작으면 "비슷한 상황끼리 결과도 비슷했다"는 뜻입니다. SOXL 정규장 편차 ${word(r1)}, 나스닥 24h 편차 ${word(r2)}.`;
+  renderPath();renderScen(top,base);renderLimits(top);
+}
+function renderPath(){
+  const R=LASTRES,ser=$('pathSer').value;
+  const paths=R.pick.map(c=>({p:pathOf(ser,c.t),c})).filter(x=>x.p&&x.p[24]!=null);
+  const now=pathOf(ser,R.T);
+  const W=720,Hh=280,L=46,Rr=10,Tp=10,B=26;
+  const all=paths.flatMap(x=>x.p).concat(now||[]).filter(v=>v!=null);
+  if(!all.length){$('pathBox').innerHTML='<p class="note">이 종목은 이 기간 데이터가 없습니다.</p>';$('pathLeg').innerHTML='';return}
+  let lo=Math.min(0,...all),hi=Math.max(0,...all);const pad=(hi-lo)*0.08||0.01;lo-=pad;hi+=pad;
+  const X=h=>L+(W-L-Rr)*h/24,Y=v=>Tp+(Hh-Tp-B)*(hi-v)/(hi-lo);
+  let s=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="유사 사례 이후 24시간 경로">`;
+  const step=(hi-lo)>0.3?0.1:(hi-lo)>0.12?0.05:(hi-lo)>0.05?0.02:0.01;
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end">${(v*100).toFixed(0)}%</text>`}
+  s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+  for(let h=0;h<=24;h+=3)s+=`<text x="${X(h)}" y="${Hh-8}" text-anchor="middle">${fHM(R.T+h*60)}</text>`;
+  // 다음 미국 정규장 시작 위치
+  const nx=nextUSOpen(R.T);if(nx!=null&&nx-R.T<=DAY){const h=(nx-R.T)/60;s+=`<line x1="${X(h)}" x2="${X(h)}" y1="${Tp}" y2="${Hh-B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${X(h)+3}" y="${Tp+9}">미국 정규장</text>`}
+  const line=(p,st)=>{let d='';p.forEach((v,h)=>{if(v==null)return;d+=(d?'L':'M')+X(h).toFixed(1)+' '+Y(v).toFixed(1)});return `<path d="${d}" fill="none" ${st}/>`};
+  for(const x of paths)s+=line(x.p,`stroke="${x.p[24]>0?'var(--up)':'var(--down)'}" stroke-opacity=".45" stroke-width="1.2"`);
+  if(paths.length){const med=[];for(let h=0;h<=24;h++){const a=paths.map(x=>x.p[h]).filter(v=>v!=null).sort((a,b)=>a-b);med.push(a.length?a[Math.floor((a.length-1)/2)]:null)}
+    s+=line(med,'stroke="var(--fg)" stroke-width="2.4"')}
+  if(now&&now.some((v,h)=>h>0&&v!=null))s+=line(now,'stroke="var(--acc)" stroke-width="2.6"');
+  $('pathBox').innerHTML=s+'</svg>';
+  $('pathLeg').innerHTML=`<span><i style="background:var(--up)"></i>24h 뒤 올랐던 사례</span><span><i style="background:var(--down)"></i>내렸던 사례</span><span><i style="background:var(--fg)"></i>중앙값</span>`+(now&&now.some((v,h)=>h>0&&v!=null)?'<span><i style="background:var(--acc)"></i>기준 시각 이후 실제</span>':'')+`<span>사례 ${paths.length}개 · 가로 = 한국시간</span>`;
+}
+function usDST(y,m,d){const sec=(()=>{const f=new Date(Date.UTC(y,2,1)).getUTCDay();return 1+((7-f)%7)+7})(),fst=(()=>{const f=new Date(Date.UTC(y,10,1)).getUTCDay();return 1+((7-f)%7)})();
+  const v=m*100+d;return v>=300+sec&&v<1100+fst}
+function nextUSOpen(x){for(let k=0;k<4;k++){const d=kd(x+k*DAY);const y=d.getUTCFullYear(),m=d.getUTCMonth()+1,dd=d.getUTCDate();
+    const wd=d.getUTCDay();if(wd===0||wd===6)continue;const o=Date.UTC(y,m-1,dd,usDST(y,m,dd)?13:14,30)/60000;if(o>=x)return o}return null}
+function renderScen(top){
+  const P=top.filter(o=>o.reg!=null),U=P.filter(o=>o.reg>0),D=P.filter(o=>o.reg<=0);
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const tm=(a,k)=>{if(!a.length)return '–';const c={};for(const o of a){const h=fHM(o[k]);c[h]=(c[h]||0)+1}return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([h,n])=>h+' 봉('+n+')').join(', ')};
+  const card=(t,a,col)=>`<div class="card"><b class="${col}">${t} — ${a.length}개 / ${P.length}개</b>${a.length?`
+    <p>정규장 시가→종가 평균 <span class="num ${col}">${pct(avg(a.map(o=>o.reg)))}</span></p>
+    <p>장중 최대 상승 평균 <span class="num up">${pct(avg(a.map(o=>o.regUp)))}</span> · 최대 하락 평균 <span class="num dn">${pct(avg(a.map(o=>o.regDn)))}</span></p>
+    <p>고점 시각: ${tm(a,'hiT')}<br>저점 시각: ${tm(a,'loT')}</p>
+    <p>장중 방향 전환 ${a.filter(o=>o.rev).length}개 · 나스닥 24h 평균 <span class="num">${pct(avg(a.map(o=>o.nq).filter(v=>v!=null)))}</span></p>`:'<p class="mu">해당 사례 없음</p>'}</div>`;
+  $('scen').innerHTML=P.length?card('롱 시나리오: 정규장 상승 마감',U,'up')+card('숏 시나리오: 정규장 하락 마감',D,'dn'):'<p class="note">유사 사례에 미국 정규장 결과가 없습니다.</p>';
+}
+function renderLimits(top){
+  const R=LASTRES,n=R.pick.length,L=[];
+  L.push(`사례 ${n}개 — ${n<10?'매우 적어 통계로 보기 어렵습니다':n<20?'적어서 통계적 신뢰도가 낮습니다':'여전히 1년치 데이터 안의 사례라 신뢰도는 제한적입니다'}. 사례 간격을 ${+$('gap').value/1440}일 이상 두어 같은 사건이 여러 번 세어지지 않게 했습니다.`);
+  if(n){const sims=R.pick.map(c=>100*Math.exp(-c.d));L.push(`유사도 범위 ${Math.min(...sims).toFixed(0)}~${Math.max(...sims).toFixed(0)}. ${Math.max(...sims)<50?'현재와 아주 비슷한 과거 시점은 없었습니다 — 2026년에 처음 보는 환경일 수 있습니다.':''}`)}
+  const a=stats(top.map(o=>o.reg));if(a.n){const u=a.up*100;L.push(`SOXL 정규장 상승 ${a.n}개 중 ${Math.round(a.up*a.n)}개(${u.toFixed(0)}%) — ${u>=40&&u<=60?'방향이 갈렸습니다.':'한쪽으로 기울었지만 사례 수를 함께 보세요.'}`)}
+  const ex=FDEF.filter(f=>R.ext[f.id]).length;L.push(ex?`극단 지표 ${ex}개를 우선(가중 ×3) 비교했습니다.`:'극단 지표가 없어 평범한 시장으로 분류됩니다 — 철학상 이런 때 유사 사례의 설명력은 약할 수 있습니다.');
+  L.push('데이터는 2026년만 씀(1시간봉). 지표의 표준편차·백분위도 기준 시각 이전 값으로만 계산합니다.');
+  L.push('나스닥 선물은 Yahoo 연속 월물(NQ=F)이라 3·6·9·12월 만기 교체 때 가격이 한 번 튈 수 있습니다. 코스피 14시 봉은 15:20까지, 종가는 일봉의 15:30 종가를 씁니다.');
+  L.push('이 리포트는 과거 사례가 실제로 어떻게 움직였는지 정리한 것이며 롱·숏을 추천하지 않습니다.');
+  $('limits').innerHTML=L.map(x=>'<li>'+x+'</li>').join('');
+}
+
+/* ---------- 이벤트 ---------- */
+$('runBtn').onclick=run;
+$('nowBtn').onclick=()=>{setNow();run()};
+$('tIn').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+for(const id of ['mode','hourWin','topK','gap','extW'])$(id).addEventListener('change',()=>{if(LASTRES)run()});
+$('pathSer').onchange=()=>{if(LASTRES)renderPath()};
+$('saveBtn').onclick=async()=>{
+  if(!window.html2canvas){status('사진 저장 도구를 불러오지 못했습니다.',true);return}
+  const el=$('report');const bg=getComputedStyle(document.body).backgroundColor;
+  document.querySelectorAll('#report .tw').forEach(t=>t.style.overflow='visible');
+  try{await document.fonts.ready;const c=await html2canvas(el,{backgroundColor:bg,scale:2,windowWidth:Math.max(el.scrollWidth,1000),
+      onclone:d=>{d.getElementById('saveBtn').style.visibility='hidden';d.querySelectorAll('.tw').forEach(t=>{t.style.overflow='visible'});d.getElementById('report').style.width=Math.max(el.scrollWidth,1000)+'px'}});
+    const a=document.createElement('a');const T=LASTRES.T;a.download='ENV_'+fDate(T)+'_'+fHM(T).replace(':','')+'.png';a.href=c.toDataURL('image/png');a.click()}
+  catch(e){status('사진 저장 실패: '+e.message,true)}
+  finally{document.querySelectorAll('#report .tw').forEach(t=>t.style.overflow='')}
+};
+</script>
+</body>
+</html>
