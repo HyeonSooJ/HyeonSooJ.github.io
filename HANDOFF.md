@@ -129,4 +129,4 @@
 - chart/data/nvda: 바이낸스 NVDAUSDT 선물(상장 2026-03-26 ~), 1·3·5분봉 + 엔비디아(NVDA, Nasdaq) 정규장 시가·종가
 - 분봉 차트(chart/index.html)의 SITES에 nvda 추가 → https://hyeonsooj.github.io/chart/#nvda
 - 매일 자동 갱신 워크플로에 NVDA 줄 추가. 코인이 실제 주가를 1:1로 따라감(개장 시점 차이 0.3% 이내, 가격 단위 조정 필요 없음)
-- 비슷한 날 찾기(similar)·시장 환경(env)에는 아직 안 넣음(종목별 기본 시간대 설정 필요)
+- 비슷한 날 찾기(similar)에도 추가: SOXL처럼 미국장 기준(기본 23:30~24:00 비교, 아래 차트 ~06:00, 미국장 휴장일 제외). similar의 US() = KORU 외 종목. 시장 환경(env)에는 아직 없음
