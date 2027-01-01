@@ -177,7 +177,8 @@ select.on,input.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 /* ---------- 종목 목록: 종목을 추가하려면 여기에 한 줄 + data/<폴더>에 데이터 ---------- */
 const SITES={
   soxl:{coin:'SOXLUSDT',stock:'SOXL',exch:'NYSE Arca',xlsx:'data/soxl/SOXL_3m.xlsx',xlsxUntil:'2026-11-12'},
-  koru:{coin:'KORUUSDT',stock:'KORU',exch:'NYSE Arca'}
+  koru:{coin:'KORUUSDT',stock:'KORU',exch:'NYSE Arca'},
+  nvda:{coin:'NVDAUSDT',stock:'NVDA',exch:'Nasdaq'}
 };
 // 주소 뒤 #soxl&days=날짜,날짜&t=제목 → 그 날짜들만 모아보기 (조건식 사이트에서 씀)
 const HP=location.hash.slice(1).split('&'),PRM=new URLSearchParams(HP.slice(1).join('&'));
